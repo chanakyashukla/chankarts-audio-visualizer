@@ -1,0 +1,228 @@
+// Application shell: navigation, workspace routing, global shortcuts,
+// drag-drop import, autosave and toasts.
+
+import React, { useEffect, useRef, useState } from "react";
+import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
+import type { AppView } from "../types";
+import { useAppStore } from "../state/app";
+import { useProjectStore } from "../state/project";
+import { usePlayerStore } from "../state/player";
+import { audioEngine } from "../audio/engine";
+import { Transport } from "../components/Transport";
+import { HomeScreen } from "../screens/HomeScreen";
+import { VisualizerStudio } from "../screens/VisualizerStudio";
+import { LyricsStudio, tapSyncAtPlayhead } from "../screens/LyricsStudio";
+import { PresetsScreen } from "../screens/PresetsScreen";
+import { ProjectsScreen } from "../screens/ProjectsScreen";
+import { SettingsScreen } from "../screens/SettingsScreen";
+import { setMediaImage } from "../media/images";
+
+const NAV: { id: AppView; label: string }[] = [
+  { id: "home", label: "Home" },
+  { id: "visualizer", label: "Visualizer Studio" },
+  { id: "lyrics", label: "Lyrics Studio" },
+  { id: "presets", label: "My Presets" },
+  { id: "projects", label: "My Projects" },
+  { id: "settings", label: "Settings" },
+];
+
+const AUDIO_EXT = /\.(mp3|wav|flac|m4a|aac|ogg|oga|aiff?|opus|wma|webm)$/i;
+const IMAGE_EXT = /\.(png|jpe?g|gif|webp|bmp)$/i;
+
+export function AppShell(): React.ReactElement {
+  const view = useAppStore((s) => s.view);
+  const setView = useAppStore((s) => s.setView);
+  const toasts = useAppStore((s) => s.toasts);
+  const dismissToast = useAppStore((s) => s.dismissToast);
+  const dirty = useProjectStore((s) => s.dirty);
+  const name = useProjectStore((s) => s.name);
+  const projectPath = useProjectStore((s) => s.projectPath);
+  const saveProject = useProjectStore((s) => s.saveProject);
+  const [lyricsSelectedId, setLyricsSelectedId] = useState<string | null>(null);
+  const appSettingsRef = useRef(useAppStore.getState().appSettings);
+
+  /* bootstrap */
+  useEffect(() => {
+    const app = useAppStore.getState();
+    void (async () => {
+      await app.bootstrap();
+      usePlayerStore.getState().init();
+      await useProjectStore.getState().loadPresetLibrary();
+      const settings = useAppStore.getState().appSettings;
+      appSettingsRef.current = settings;
+      audioEngine.setConfig({
+        fftSize: settings.fftSize,
+        smoothing: settings.smoothing,
+        sensitivity: settings.sensitivity,
+      });
+    })();
+  }, []);
+
+  /* sync background / logo / artwork images */
+  useEffect(() => {
+    const unsubscribe = useProjectStore.subscribe((state) => {
+      const bg = state.settings.background;
+      void setMediaImage(
+        "background",
+        bg.type === "image" ? bg.imagePath : null,
+      );
+      void setMediaImage("logo", state.settings.overlay.logoPath);
+      void setMediaImage("artwork", state.audio?.coverPath ?? null);
+    });
+    return unsubscribe;
+  }, []);
+
+  /* autosave loop */
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      const app = useAppStore.getState();
+      const project = useProjectStore.getState();
+      if (project.dirty) void project.writeRecovery();
+      void app;
+    }, Math.max(10, useAppStore.getState().appSettings.autosaveIntervalSeconds) * 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  /* Tauri captures window drops before the DOM sees them; see AppShell */
+  useEffect(() => {
+    const unlisten = getCurrentWebviewWindow().onDragDropEvent((event) => {
+      if (event.payload.type !== "drop") return;
+      const paths = event.payload.paths;
+      const audioPaths = paths.filter((p) => AUDIO_EXT.test(p));
+      const imagePaths = paths.filter((p) => IMAGE_EXT.test(p));
+      if (audioPaths.length > 0) {
+        void useProjectStore.getState().addAudioFiles(audioPaths);
+        if (useAppStore.getState().view === "home") useAppStore.getState().setView("visualizer");
+      }
+      if (imagePaths.length > 0) {
+        useProjectStore.getState().patchBackground({
+          type: "image",
+          imagePath: imagePaths[0],
+          imageSource: null,
+        });
+        useAppStore.getState().toast("success", "Background image set");
+      }
+      if (audioPaths.length === 0 && imagePaths.length === 0) {
+        useAppStore.getState().toast("warning", "Drop audio or image files only");
+      }
+    });
+    return () => {
+      void unlisten.then((fn) => fn());
+    };
+  }, []);
+
+  /* keyboard shortcuts */
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const typing =
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.isContentEditable);
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        void useProjectStore.getState().saveProject();
+        return;
+      }
+      if (typing) return;
+      if (e.code === "Space") {
+        e.preventDefault();
+        void usePlayerStore.getState().toggle();
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        const p = usePlayerStore.getState();
+        p.seek(p.currentTime - (e.shiftKey ? 1 : 5));
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        const p = usePlayerStore.getState();
+        p.seek(p.currentTime + (e.shiftKey ? 1 : 5));
+      } else if (e.key.toLowerCase() === "t") {
+        e.preventDefault();
+        tapSyncAtPlayhead(lyricsSelectedId, setLyricsSelectedId);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [lyricsSelectedId]);
+
+  return (
+    <div className="shell">
+      <div className="topbar">
+        <div className="brand">
+          <div className="logo" />
+          <div>
+            <div className="name">
+              ChankArts <em>Audio Visualizer</em>
+            </div>
+          </div>
+          <div className="tagline">Feel the Sound. See the Music.</div>
+        </div>
+        <nav className="nav">
+          {NAV.map((item) => (
+            <button
+              key={item.id}
+              className={view === item.id ? "active" : ""}
+              onClick={() => setView(item.id)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </nav>
+        <div className="spacer" />
+        <div className="meta">
+          <span title={projectPath ?? "Unsaved project"}>{name}</span>
+          {dirty ? (
+            <span className="dirty-dot" title="Unsaved changes" />
+          ) : null}
+          <button className="btn small primary" onClick={() => void saveProject()}>
+            Save
+          </button>
+        </div>
+      </div>
+
+      <div className="workspace">
+        {view === "home" ? (
+          <div className="center" style={{ gridColumn: "1 / -1" }}>
+            <HomeScreen />
+          </div>
+        ) : view === "visualizer" ? (
+          <VisualizerStudio />
+        ) : view === "lyrics" ? (
+          <LyricsStudio
+            selectedLineId={lyricsSelectedId}
+            onSelectLine={setLyricsSelectedId}
+            tapSync={() => tapSyncAtPlayhead(lyricsSelectedId, setLyricsSelectedId)}
+          />
+        ) : view === "presets" ? (
+          <div className="center" style={{ gridColumn: "1 / -1" }}>
+            <PresetsScreen />
+          </div>
+        ) : view === "projects" ? (
+          <div className="center" style={{ gridColumn: "1 / -1" }}>
+            <ProjectsScreen />
+          </div>
+        ) : (
+          <div className="center" style={{ gridColumn: "1 / -1" }}>
+            <SettingsScreen />
+          </div>
+        )}
+      </div>
+
+      <Transport />
+
+      <div className="toasts">
+        {toasts.map((t) => (
+          <div
+            key={t.id}
+            className={`toast ${t.kind}`}
+            onClick={() => dismissToast(t.id)}
+            title="Click to dismiss"
+          >
+            {t.text}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

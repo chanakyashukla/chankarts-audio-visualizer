@@ -1,0 +1,38 @@
+[package]
+name = "chankarts-audio-visualizer"
+version = "0.1.0"
+description = "ChankArts Audio Visualizer - Premium offline audio visualization and lyric studio"
+authors = ["ChankArts"]
+edition = "2021"
+rust-version = "1.77"
+
+[lib]
+name = "chankarts_audio_visualizer_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["protocol-asset"] }
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+base64 = "0.22"
+# Symphonia: bundled, license-clean decoding for formats the system WebView
+# may not support (OGG/Vorbis) and for uniform cross-platform behaviour.
+# Codec/container features are enabled explicitly.
+symphonia = { version = "0.5.4", default-features = false, features = [
+  "aac",
+  "adpcm",
+  "alac",
+  "flac",
+  "isomp4",
+  "mp1",
+  "mp2",
+  "mp3",
+  "ogg",
+  "pcm",
+  "vorbis",
+  "wav",
+] }
