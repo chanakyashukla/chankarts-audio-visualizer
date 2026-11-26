@@ -9,7 +9,31 @@ import { visualizerById } from "../visualizers/registry";
 import { mergeSettings } from "../visualizers/engine/settings";
 import { DEFAULT_ARTWORK, DEFAULT_LOGO, DEFAULT_EXPORT } from "../artwork/defaults";
 import { drawLyrics } from "../lyrics/render";
-import { writeTextFile, joinPath, appendLog } from "../projects/api";
+import { writeTextFile, joinPath, appendLog, writeFileB64 } from "../projects/api";
+import { getMedia, setMediaImage } from "../media/images";
+
+/** Create a real PNG (artwork/logo/background) so the self-test exercises the
+ *  exact image-drawing path users hit - canvas taint breaks toBlob. */
+async function makeTestImage(path: string): Promise<void> {
+  const c = document.createElement("canvas");
+  c.width = 320;
+  c.height = 320;
+  const ctx = c.getContext("2d");
+  if (ctx) {
+    const g = ctx.createLinearGradient(0, 0, 320, 320);
+    g.addColorStop(0, "#7a5cff");
+    g.addColorStop(1, "#00e5ff");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 320, 320);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 120px system-ui";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("♪", 160, 160);
+  }
+  const dataUrl = c.toDataURL("image/png");
+  await writeFileB64(path, dataUrl.split(",")[1]);
+}
 
 export interface SelfTestResult {
   status: "ok" | "failed";
@@ -34,6 +58,12 @@ export async function runExportSelfTest(paths: AppPaths): Promise<SelfTestResult
     );
     log("generating test tone");
     await invoke("generate_test_tone", { path: tonePath, seconds: 6, freq: 220 });
+    log("generating test images");
+    const artPath = joinPath(paths.exportCache, "selftest-art.png");
+    await makeTestImage(artPath);
+    await setMediaImage("artwork", artPath);
+    await setMediaImage("logo", artPath);
+    await setMediaImage("background", artPath);
     log("querying encoder");
     const encoder = await invoke<string>("export_encoder_info");
     log(`encoder: ${encoder}`);
@@ -55,14 +85,14 @@ export async function runExportSelfTest(paths: AppPaths): Promise<SelfTestResult
       {
         visualizer: vis,
         visState: vis?.createState ? vis.createState() : {},
-        settings: mergeSettings(vis?.defaultSettings),
-        artwork: { ...DEFAULT_ARTWORK, enabled: true, style: "blurred-center" },
-        logo: { ...DEFAULT_LOGO, enabled: true, imagePath: null },
+        settings: mergeSettings({ ...vis?.defaultSettings, background: { ...mergeSettings(vis?.defaultSettings).background, type: "image", imagePath: artPath } }),
+        artwork: { ...DEFAULT_ARTWORK, enabled: true, style: "blurred-center", imagePath: artPath },
+        logo: { ...DEFAULT_LOGO, enabled: true, imagePath: artPath },
         lyrics: null,
         lyricRenderer: drawLyrics,
-        media: { background: null, logo: null, artwork: null },
+        media: getMedia(),
       },
-      { background: null, logo: null, artwork: null },
+      getMedia(),
       (p) => {
         if (p.framesDone % 50 === 0) log(p.message);
       },

@@ -83,17 +83,29 @@ export function estimateSizeBytes(
 
 function canvasToJpeg(canvas: HTMLCanvasElement, quality: number): Promise<Uint8Array> {
   return new Promise((resolve, reject) => {
-    canvas.toBlob(
-      (blob) => {
-        if (!blob) {
-          reject(new Error("frame encoding failed"));
-          return;
-        }
-        blob.arrayBuffer().then((buf) => resolve(new Uint8Array(buf)), reject);
-      },
-      "image/jpeg",
-      quality,
-    );
+    try {
+      canvas.toBlob(
+        (blob) => {
+          if (!blob) {
+            reject(new Error("frame encoding failed"));
+            return;
+          }
+          blob.arrayBuffer().then((buf) => resolve(new Uint8Array(buf)), reject);
+        },
+        "image/jpeg",
+        quality,
+      );
+    } catch (e) {
+      // WebKit refuses toBlob on a canvas tainted by a non-CORS image.
+      if (e instanceof DOMException && e.name === "SecurityError") {
+        reject(new Error(
+          "A composition image is not export-safe. Re-import the artwork/logo " +
+            "image (the app reloads images in an export-safe way), then retry.",
+        ));
+      } else {
+        reject(e);
+      }
+    }
   });
 }
 
