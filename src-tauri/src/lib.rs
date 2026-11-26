@@ -6,6 +6,7 @@ pub mod project;
 pub mod state;
 
 /// Application entry: wires portable-path resolution, state and command handlers.
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let paths = state::resolve_paths();
 

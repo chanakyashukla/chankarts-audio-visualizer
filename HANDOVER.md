@@ -7,10 +7,10 @@ www.chankarts.com · chankarts.official@gmail.com · Made in India 🇮🇳
 
 | Target | Build status | Verification |
 |--------|--------------|--------------|
-| **macOS Universal (x86_64 + arm64)** | ✅ built | `lipo -info` confirms **x86_64 + arm64** in the app binary **and** the bundled FFmpeg/ffprobe encoders; ad-hoc signed; runs on this Intel machine (export self-test passed on this codebase) |
-| macOS Intel (single-arch) | ✅ built (v0.3.0) | fully feature-tested incl. MP4 export |
-| **Android (aarch64, debug APK)** | ✅ build attempted — result in section below | not device-tested (no device/emulator available) |
-| Windows x64 | ⛔ not built | no Windows runner on this machine; CI workflow + instructions provided |
+| **macOS Universal (x86_64 + arm64)** | ✅ built + bundled | `lipo -info` confirms **x86_64 + arm64** in the app binary **and** the bundled FFmpeg/ffprobe encoders; ad-hoc signed |
+| **Android (universal APK + AAB)** | ✅ **built** (debug) | Rust aarch64 lib compiled & validated (`mobile_entry_point`), Kotlin/Gradle assembled APK + AAB; **no device/emulator testing performed** |
+| macOS Intel (single-arch) | ✅ built (v0.3.0) | fully feature-tested incl. MP4 export self-test |
+| Windows x64 | ⛔ not built | no Windows runner here; CI workflow + instructions provided |
 | iOS | ⛔ not built | full Xcode + Apple team required (only CommandLineTools present) |
 
 ## Build locations (SanDisk drive)
@@ -64,18 +64,34 @@ confirmed via `osascript`). Consequences:
 
 ## Remaining release blockers (honest)
 
-1. **Windows x64**: needs a Windows machine/runner + a Windows
+1. **Android device testing**: APK/AAB build fine but were never installed on
+   a device or emulator - treat mobile runtime behaviour (touch UI, media
+   pickers, export) as unvalidated until `adb install
+   ChankArtsAudioVisualizer-debug.apk` passes on a physical device. Release
+   AAB signing needs a Play keystore (CI secrets).
+2. **Windows x64**: needs a Windows machine/runner + a Windows
    `ffmpeg-x86_64-pc-windows-msvc.exe` in `src-tauri/binaries/`. Not claimed
    as working until built and tested there.
-2. **iOS**: needs Xcode + Apple Developer team (signing, provisioning,
+3. **iOS**: needs Xcode + Apple Developer team (signing, provisioning,
    TestFlight). The AVFoundation encoder plugin design is documented in
    PLATFORMS.md; not compiled here.
-3. **Android**: debug APK built as far as this machine allows; **no device or
-   emulator testing performed** — treat as unvalidated until installed on a
-   physical device. Release AAB needs a Play keystore (secrets).
-4. **DMG**: regenerate post-reboot (above).
-5. **Signing/notarisation**: builds are ad-hoc signed QA builds only.
-   Developer ID + notarisation require Apple credentials (see CI secrets).
+4. **DMG**: regenerate post-reboot (hdiutil is broken system-wide on the
+   build Mac), or via the CI macOS job.
+5. **Signing/notarisation**: macOS builds are ad-hoc signed QA builds only;
+   Android is a debug-signed build. Developer ID / Play signing require
+   credentials (see CI secrets block in `.github/workflows/build.yml`).
+
+## Build engineering notes (reproducible)
+
+- Rust targets: `aarch64-apple-darwin`, `x86_64-apple-darwin`,
+  `aarch64-linux-android`, `x86_64-linux-android`, `armv7-linux-androideabi`,
+  `i686-linux-android`.
+- Universal sidecars are lipo-merged as `binaries/*-universal-apple-darwin`.
+- Android: `gen/android/gradlew` redirects `--project-cache-dir` off the
+  FAT32 drive (Gradle file locks are unreliable there);
+  `GRADLE_PROJECT_CACHE_DIR` overrides it.
+- Packaging: `python3 tools/package_release.py` (allowlist + audit +
+  SHA256SUMS). The audit fails on any leaked project/media/log/dev path.
 
 ## Testing on another computer
 

@@ -74,6 +74,13 @@ APP_WINDOWS = [
     # ("src-tauri/target/release/bundle/nsis/ChankArtsAudioVisualizer-Setup.exe", "Application/ChankArtsAudioVisualizer-Setup.exe"),
 ]
 
+APP_ANDROID = [
+    ("src-tauri/gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk",
+     "Android/ChankArtsAudioVisualizer-debug.apk"),
+    ("src-tauri/gen/android/app/build/outputs/bundle/universalDebug/app-universal-debug.aab",
+     "Android/ChankArtsAudioVisualizer-debug.aab"),
+]
+
 README_TXT = os.path.join(ROOT, "README.txt")
 
 # ---------------------------------------------------------------------------
@@ -165,7 +172,7 @@ def copy_allowlisted(out_root: str) -> list[str]:
         copied.append(dst)
 
     # Application payload(s)
-    for entries in (APP_MACOS, APP_WINDOWS):
+    for entries in (APP_MACOS, APP_WINDOWS, APP_ANDROID):
         for src_rel, dst_rel in entries:
             src = os.path.join(APP, src_rel)
             if os.path.exists(src):
