@@ -98,6 +98,26 @@ pub fn reveal_in_finder(path: String) -> Result<(), String> {
     Ok(())
 }
 
+/// Open a URL in the system default browser (used by the premium checkout).
+#[tauri::command]
+pub fn reveal_url(url: String) -> Result<(), String> {
+    if !(url.starts_with("https://") || url.starts_with("http://")) {
+        return Err("only http(s) links can be opened".to_string());
+    }
+    let (program, args): (&str, Vec<String>) = if cfg!(target_os = "windows") {
+        ("cmd", vec!["/C".to_string(), "start".to_string(), url.clone()])
+    } else if cfg!(target_os = "macos") {
+        ("open", vec![url.clone()])
+    } else {
+        ("xdg-open", vec![url.clone()])
+    };
+    std::process::Command::new(program)
+        .args(&args)
+        .spawn()
+        .map_err(|e| format!("cannot open link: {e}"))?;
+    Ok(())
+}
+
 /* ------------------------------ video export ------------------------------ */
 
 #[tauri::command]

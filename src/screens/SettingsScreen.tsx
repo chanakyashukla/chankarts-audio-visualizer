@@ -12,6 +12,7 @@ import {
 } from "../design-system/controls";
 import { confirmAction, createDirAll, deletePath, listDir, revealInFinder } from "../projects/api";
 import { entitlementsSummary } from "../licensing/entitlements";
+import { usePremiumUI } from "../licensing/premium-ui";
 import { platformLabel } from "../platform/capabilities";
 import { replayWelcome, startGuidedTour } from "../app/AppShell";
 import type { AppSettings } from "../types";
@@ -217,6 +218,25 @@ export function SettingsScreen(): React.ReactElement {
         </div>
         <div className="hint">
           Replaying never touches your projects or preferences.
+        </div>
+      </Section>
+
+      <Section title="Licensing">
+        <div className="row wrap">
+          {entitlementsSummary().startsWith("Licensed") ? (
+            <span className="badge accent">★ Premium active - all visualizers unlocked</span>
+          ) : (
+            <button
+              className="btn primary"
+              onClick={() => usePremiumUI.getState().openDialog()}
+            >
+              ★ Go Premium
+            </button>
+          )}
+        </div>
+        <div className="hint">
+          One-time licence - no subscriptions. Compare Free and Premium
+          features side by side.
         </div>
       </Section>
 

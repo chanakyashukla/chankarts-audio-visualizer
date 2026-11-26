@@ -31,6 +31,7 @@ pub fn run() {
             commands::stat_file,
             commands::append_log,
             commands::reveal_in_finder,
+            commands::reveal_url,
             commands::save_project,
             commands::export_encoder_info,
             commands::export_start,

@@ -19,6 +19,7 @@ import { askSaveVideoPath, fileNameOf, parentDir, revealInFinder } from "../proj
 import { formatTime } from "../utils/format";
 import { visualizerById, isPremiumVisualizer } from "../visualizers/registry";
 import { hasEntitlement } from "../licensing/entitlements";
+import { usePremiumUI } from "../licensing/premium-ui";
 import { drawLyrics } from "../lyrics/render";
 import { getMedia } from "../media/images";
 
@@ -268,7 +269,14 @@ export function ExportDialog(props: { onClose: () => void }): React.ReactElement
             {premiumLocked ? (
               <div className="hint" style={{ color: "var(--warning)", marginTop: 8 }}>
                 🔒 The selected visualizer is part of the Premium collection.
-                Preview works without a licence; exporting it requires one.
+                Preview works without a licence; exporting it requires one.{" "}
+                <button
+                  className="btn small primary"
+                  style={{ marginLeft: 6 }}
+                  onClick={() => usePremiumUI.getState().openDialog()}
+                >
+                  View Premium
+                </button>
               </div>
             ) : null}
             <div className="hint" style={{ marginTop: 8 }}>

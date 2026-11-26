@@ -14,6 +14,7 @@ import { useAppStore } from "../state/app";
 import { useProjectStore } from "../state/project";
 import { isPremiumVisualizer } from "../visualizers/registry";
 import { hasEntitlement } from "../licensing/entitlements";
+import { usePremiumUI } from "../licensing/premium-ui";
 import type { Aspect, Visualizer, VisualizerCategory } from "../types";
 
 const ASPECT_FILTERS: { value: Aspect | "all"; label: string }[] = [
@@ -68,8 +69,14 @@ function PresetCard(props: {
             title={
               hasEntitlement("premiumVisualizers")
                 ? "Premium visualizer - included in your licence"
-                : "Premium visualizer - preview freely, export requires a licence"
+                : "Premium visualizer - click to see what Premium unlocks"
             }
+            onClick={(e) => {
+              e.stopPropagation();
+              if (!hasEntitlement("premiumVisualizers")) {
+                usePremiumUI.getState().openDialog();
+              }
+            }}
           >
             {hasEntitlement("premiumVisualizers") ? "★ PREMIUM" : "🔒 PREMIUM"}
           </span>

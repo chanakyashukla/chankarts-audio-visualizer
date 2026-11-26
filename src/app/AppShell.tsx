@@ -17,7 +17,9 @@ import { ProjectsScreen } from "../screens/ProjectsScreen";
 import { SettingsScreen } from "../screens/SettingsScreen";
 import { setMediaImage } from "../media/images";
 import { selfTestRequested, runExportSelfTest } from "../export/selftest";
-import { applyEntitlements } from "../licensing/entitlements";
+import { applyEntitlements, hasEntitlement, subscribeEntitlements } from "../licensing/entitlements";
+import { PremiumCelebration, PremiumDialog } from "../licensing/PremiumDialog";
+import { usePremiumUI } from "../licensing/premium-ui";
 import { OnboardingFlow } from "../onboarding/OnboardingFlow";
 import { GuidedTour } from "../onboarding/GuidedTour";
 import { loadOnboarding, saveOnboarding, replayOnboarding, firstRunPending, type OnboardingState } from "../onboarding/state";
@@ -111,7 +113,19 @@ export function AppShell(): React.ReactElement {
   useEffect(() => {
     const startTour = () => setTourActive(true);
     window.addEventListener("chankarts:start-tour", startTour);
-    return () => window.removeEventListener("chankarts:start-tour", startTour);
+    // The premium celebration plays only on a real licence activation.
+    let wasLicensed = hasEntitlement("premiumVisualizers");
+    const off = subscribeEntitlements(() => {
+      const now = hasEntitlement("premiumVisualizers");
+      if (now && !wasLicensed) {
+        usePremiumUI.getState().showCelebration();
+      }
+      wasLicensed = now;
+    });
+    return () => {
+      window.removeEventListener("chankarts:start-tour", startTour);
+      off();
+    };
   }, []);
 
   /* sync background / logo / artwork images */
@@ -231,6 +245,18 @@ export function AppShell(): React.ReactElement {
         </nav>
         <div className="spacer" />
         <div className="meta">
+          {!hasEntitlement("premiumVisualizers") ? (
+            <button
+              className="btn small primary"
+              data-tour="go-premium"
+              onClick={() => usePremiumUI.getState().openDialog()}
+              title="Unlock every visualizer"
+            >
+              ★ Go Premium
+            </button>
+          ) : (
+            <span className="badge accent">★ Premium</span>
+          )}
           <span title={projectPath ?? "Unsaved project"}>{name}</span>
           {dirty ? (
             <span className="dirty-dot" title="Unsaved changes" />
@@ -331,6 +357,9 @@ export function AppShell(): React.ReactElement {
           }}
         />
       ) : null}
+
+      <PremiumDialog />
+      <PremiumCelebration />
     </div>
   );
 }

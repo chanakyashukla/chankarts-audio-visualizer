@@ -53,6 +53,40 @@ describe("entitlements", () => {
   });
 });
 
+describe("premium checkout flow", () => {
+  it("reports the store link as pending until it is assigned", async () => {
+    const { openCheckout, PREMIUM_CHECKOUT } = await import("../src/licensing/checkout");
+    if (PREMIUM_CHECKOUT.razorpayLink === null) {
+      const result = await openCheckout();
+      expect(result.status).toBe("link-pending");
+    }
+  });
+
+  it("rejects licence codes that are clearly too short", async () => {
+    const { activateLicence } = await import("../src/licensing/checkout");
+    const result = await activateLicence("ab");
+    expect(result.status).toBe("invalid");
+  });
+
+  it("gives purchasers a graceful, honest activation path", async () => {
+    const { activateLicence } = await import("../src/licensing/checkout");
+    const result = await activateLicence("CHANK-1234-5678");
+    expect(result.status).toBe("pending-verification");
+    if ("message" in result) {
+      expect(result.message).toContain("chankarts.official@gmail.com");
+    }
+  });
+
+  it("comparison table shows both tiers", async () => {
+    const { PREMIUM_FEATURES } = await import("../src/licensing/checkout");
+    expect(PREMIUM_FEATURES.length).toBeGreaterThanOrEqual(8);
+    for (const row of PREMIUM_FEATURES) {
+      expect(row.free).toBeTruthy();
+      expect(row.premium).toBeTruthy();
+    }
+  });
+});
+
 describe("premium classification", () => {
   it("has exactly 10 premium and 56 standard visualizers", () => {
     const stats = registryStats();

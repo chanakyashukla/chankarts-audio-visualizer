@@ -32,11 +32,21 @@ free users.
 
 ## Licence purchases
 
-Payment integration is **not part of this release** - there is no purchase
-flow, no licence keys and no simulated verification. When the one-time
-licence becomes available, entering a purchased licence will activate the
-licensed edition through a verification step that plugs into the existing
-entitlement system (`src/licensing/entitlements.ts`).
+The **Go Premium** button (top bar, preset lock badges, Settings →
+Licensing) opens a side-by-side Free vs Premium comparison with a **Buy Now**
+button that leads to the secure **Razorpay** checkout - one-time purchase,
+no subscriptions.
+
+- The Razorpay Payment Link is assigned in one place:
+  `src/licensing/checkout.ts` → `PREMIUM_CHECKOUT.razorpayLink`. Until it is
+  assigned, the button honestly states that the store opens soon and points
+  to support.
+- Purchases activate through `activateLicence` (licence code from the
+  purchase email), which plugs into the existing entitlement system
+  (`src/licensing/entitlements.ts`). A graceful celebration welcomes new
+  Premium users.
+- No payment is ever simulated and no licence is ever claimed as verified
+  when it is not.
 
 Entitlements are enforced centrally in application logic (the export engine
 and library), not by hiding interface elements.
