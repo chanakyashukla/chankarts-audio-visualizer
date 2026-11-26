@@ -39,12 +39,21 @@ VERSION = "0.4.0"
 
 DOCUMENTATION = [
     "README.md",
-    "HANDOVER.md",
+    "USER_GUIDE.md",
     "VIDEO_EXPORT.md",
     "AUDIO_FORMAT_SUPPORT.md",
     "PORTABILITY.md",
     "LICENSING.md",
-    "USER_GUIDE.md",
+]
+
+# Internal QA material that never ships to customers.
+INTERNAL_ONLY = [
+    "HANDOVER.md",
+    "PLATFORMS.md",
+    "DEVELOPMENT.md",
+    "ARCHITECTURE.md",
+    "TESTING.md",
+    "CHANGELOG.md",
 ]
 
 LEGAL = [
@@ -112,24 +121,41 @@ def audit_package(pkg_root: str) -> list[str]:
     return problems
 
 
+def sanitize_text(text: str) -> str:
+    """Remove developer-only sections/markers from user-facing documents."""
+    # Drop the development-override section entirely (heading to next heading).
+    lines = text.splitlines(keepends=True)
+    out = []
+    skipping = False
+    for line in lines:
+        if line.startswith("## ") and ("Development" in line or "QA override" in line):
+            skipping = True
+            continue
+        if skipping and line.startswith("## "):
+            skipping = False
+        if skipping:
+            continue
+        if "CAV_DEV_ENTITLEMENTS" in line:
+            continue
+        out.append(line)
+    return "".join(out)
+
+
 def copy_allowlisted(out_root: str) -> list[str]:
     copied = []
     os.makedirs(out_root, exist_ok=True)
 
-    # Documentation & Legal
-    for doc in DOCUMENTATION:
+    # Documentation & Legal (sanitised of developer-only content)
+    for doc in DOCUMENTATION + LEGAL:
         src = os.path.join(APP, doc)
         if os.path.exists(src):
-            dst = os.path.join(out_root, "Documentation", os.path.basename(doc))
+            sub = "Documentation" if doc in DOCUMENTATION else "Legal"
+            dst = os.path.join(out_root, sub, os.path.basename(doc))
             os.makedirs(os.path.dirname(dst), exist_ok=True)
-            shutil.copy2(src, dst)
-            copied.append(dst)
-    for legal in LEGAL:
-        src = os.path.join(APP, legal)
-        if os.path.exists(src):
-            dst = os.path.join(out_root, "Legal", os.path.basename(legal))
-            os.makedirs(os.path.dirname(dst), exist_ok=True)
-            shutil.copy2(src, dst)
+            with open(src, "r", encoding="utf-8") as fh:
+                content = fh.read()
+            with open(dst, "w", encoding="utf-8") as fh:
+                fh.write(sanitize_text(content))
             copied.append(dst)
 
     # README.txt (customer welcome)

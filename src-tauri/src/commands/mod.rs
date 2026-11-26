@@ -189,7 +189,7 @@ pub fn generate_sample_audio(path: String) -> Result<(), String> {
         let mut v = 0.0;
         for (n, f) in chord.iter().enumerate() {
             let wobble = 1.0 + 0.002 * (t * (0.3 + n as f64 * 0.1)).sin();
-            v += (t * f * wobble * 2.0 * std::f64::consts::PI).sin() * (0.16 / (1 + n as f64 * 0.25));
+            v += (t * f * wobble * 2.0 * std::f64::consts::PI).sin() * (0.16 / (1.0 + n as f64 * 0.25));
         }
         // gentle shimmer
         v += (t * chord[3] * 4.0 * std::f64::consts::PI).sin() * 0.012;
