@@ -83,6 +83,12 @@ APP_ANDROID = [
 
 README_TXT = os.path.join(ROOT, "README.txt")
 
+# Approved demonstration media: the artist's own track, included on explicit
+# request for testers. Listed here so the audit treats it as intentional.
+APPROVED_MEDIA = [
+    ("tools/sample-music/Tuesday.mp3", "Getting Started/Sample Music/Tuesday.mp3"),
+]
+
 # ---------------------------------------------------------------------------
 # AUDIT rules
 # ---------------------------------------------------------------------------
@@ -104,9 +110,16 @@ def iter_files(base):
 
 def audit_package(pkg_root: str) -> list[str]:
     problems = []
+    approved = {dst.replace("\\", "/") for _, dst in APPROVED_MEDIA}
     for path in iter_files(pkg_root):
         rel = os.path.relpath(path, pkg_root)
+        rel_posix = rel.replace("\\", "/")
         name = os.path.basename(path)
+        if name.startswith("._"):
+            problems.append(f"macOS AppleDouble artefact (never ship): {rel}")
+            continue
+        if rel_posix in approved:
+            continue  # explicitly approved sample media
         if os.path.splitext(name)[1].lower() in FORBIDDEN_EXTENSIONS:
             problems.append(f"forbidden file type: {rel}")
         if name.lower() in FORBIDDEN_NAMES:
@@ -165,6 +178,15 @@ def copy_allowlisted(out_root: str) -> list[str]:
                 fh.write(sanitize_text(content))
             copied.append(dst)
 
+    # Approved sample media (explicitly listed - never accidental)
+    for src_rel, dst_rel in APPROVED_MEDIA:
+        src = os.path.join(APP, src_rel)
+        if os.path.exists(src):
+            dst = os.path.join(out_root, dst_rel)
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            shutil.copy2(src, dst)
+            copied.append(dst)
+
     # README.txt (customer welcome)
     if os.path.exists(README_TXT):
         dst = os.path.join(out_root, "README.txt")
@@ -218,7 +240,7 @@ def main() -> int:
         for p in problems:
             print(f"  ✗ {p}")
         return 1
-    print("package audit: clean (no developer data, no user media, allowlist only)")
+    print("package audit: clean (allowlist only; no developer data, no unapproved media)")
     if not args.audit_only:
         write_checksums(args.out)
         print("checksums written: SHA256SUMS.txt")
