@@ -66,7 +66,8 @@ export function LogoPanel(): React.ReactElement {
           label="Corner"
           value={logo.corner}
           options={[
-            { value: "bottom-right", label: "Bottom right (default)" },
+            { value: "auto", label: "Auto - avoid overlays (default)" },
+            { value: "bottom-right", label: "Bottom right" },
             { value: "bottom-left", label: "Bottom left" },
             { value: "top-right", label: "Top right" },
             { value: "top-left", label: "Top left" },
@@ -79,7 +80,9 @@ export function LogoPanel(): React.ReactElement {
         <Slider label="Shadow" value={logo.shadow} min={0} max={2} step={0.01} onChange={(v) => patchLogo({ shadow: v })} />
         <Slider label="Glow" value={logo.glow} min={0} max={2} step={0.01} onChange={(v) => patchLogo({ glow: v })} />
         <div className="hint">
-          The logo keeps its original aspect ratio and scales with the output
+          With &quot;Auto&quot;, the logo moves to the corner least used by
+          overlays so it never covers text or artwork. The logo keeps its
+          original aspect ratio and scales with the output
           resolution, so it looks identical at 1080p and 480p.
         </div>
       </Section>

@@ -40,7 +40,7 @@ export const DEFAULT_LOGO: LogoSettings = {
   enabled: false,
   imagePath: null,
   imageSource: null,
-  corner: "bottom-right",
+  corner: "auto",
   size: 64,
   opacity: 0.85,
   margin: 36,
@@ -200,15 +200,14 @@ export function sanitizeLogo(raw: unknown): LogoSettings {
   const base = { ...DEFAULT_LOGO };
   if (typeof raw !== "object" || raw === null) return base;
   const o = raw as Record<string, unknown>;
-  const corners = ["top-left", "top-right", "bottom-left", "bottom-right"];
+  const corners = ["auto", "top-left", "top-right", "bottom-left", "bottom-right"];
   return {
     enabled: o.enabled === true,
     imagePath: typeof o.imagePath === "string" ? o.imagePath : null,
     imageSource: null,
     corner: corners.includes(o.corner as string)
       ? (o.corner as LogoSettings["corner"])
-      : base.corner,
-    size: num(o.size, base.size, 12, 400),
+      : base.corner,    size: num(o.size, base.size, 12, 400),
     opacity: num(o.opacity, base.opacity, 0, 1),
     margin: num(o.margin, base.margin, 0, 200),
     shadow: num(o.shadow, base.shadow, 0, 2),

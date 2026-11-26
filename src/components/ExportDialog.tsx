@@ -271,11 +271,12 @@ export function ExportDialog(props: { onClose: () => void }): React.ReactElement
                 Preview works without a licence; exporting it requires one.
               </div>
             ) : null}
-            {!hasEntitlement("watermarkRemoval") ? (
-              <div className="hint" style={{ marginTop: 8 }}>
-                Free edition exports include a small ChankArts watermark.
-              </div>
-            ) : null}
+            <div className="hint" style={{ marginTop: 8 }}>
+              Watermark:{" "}
+              {project.settings.overlay.showWatermark && project.settings.overlay.watermarkText.trim()
+                ? `“${project.settings.overlay.watermarkText}” at ${project.settings.overlay.watermarkPosition.replace("-", " ")}`
+                : "off - nothing is drawn over your video"}
+            </div>
           </div>
 
           <div>

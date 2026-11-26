@@ -23,9 +23,12 @@ Ten high-value visualizers are classified as Premium (marked with a
 and customized without a licence - only **exporting** a video with a premium
 visualizer requires the licence.
 
-Free-edition exports include a subtle ChankArts watermark in the lower
-centre of the frame. The watermark appears in the preview exactly as it will
-in the export. Removing it is a licensed-edition entitlement.
+Exports are never forced to carry a watermark. A completely optional
+overlay watermark (custom text and position) is available in the Overlays
+panel for artists who want their brand on the video - it appears in the
+preview exactly as it will in the export. The watermark-removal entitlement
+remains reserved for future licensing policy but nothing is imposed on
+free users.
 
 ## Licence purchases
 

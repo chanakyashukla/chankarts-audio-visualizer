@@ -240,7 +240,8 @@ export function OnboardingFlow(props: OnboardingFlowProps): React.ReactElement {
               </div>
             </div>
             <div className="onboarding-note">
-              Nothing is exported automatically - you stay in control.
+              Nothing is exported automatically - you stay in control. Add your own
+              optional watermark from the Overlays panel if you want one.
             </div>
           </div>
         ) : null}

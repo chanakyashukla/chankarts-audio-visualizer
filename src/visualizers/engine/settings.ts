@@ -3,6 +3,7 @@
 import type {
   BackgroundSettings,
   ControlSpec,
+  OverlayAnchor,
   OverlaySettings,
   VisualizerSettings,
 } from "../../types";
@@ -22,22 +23,27 @@ export const DEFAULT_BACKGROUND: BackgroundSettings = {
 export const DEFAULT_OVERLAY: OverlaySettings = {
   showArtist: false,
   artistText: "",
+  artistPosition: "bottom-left",
   showTitle: false,
   titleText: "",
+  titlePosition: "top-left",
   showAlbum: false,
   albumText: "",
+  albumPosition: "top-left",
   showCustomText: false,
   customText: "",
+  customPosition: "bottom-center",
   showLogo: false,
   logoPath: null,
   logoSource: null,
   showArtwork: false,
-  showWatermark: true,
+  artworkPosition: "bottom-right",
+  showWatermark: false,
   watermarkText: "ChankArts",
+  watermarkPosition: "bottom-right",
   fontSize: 18,
   opacity: 0.85,
   textColor: "#ffffff",
-  position: "bottom-right",
 };
 
 export const DEFAULT_SETTINGS: VisualizerSettings = {
@@ -169,7 +175,20 @@ export function sanitizeSettings(raw: unknown): {
   }
   const ov = input.overlay as Partial<OverlaySettings> | undefined;
   if (ov && typeof ov === "object") {
-    settings.overlay = { ...settings.overlay, ...ov } as OverlaySettings;
+    const legacy = { ...DEFAULT_OVERLAY, ...ov } as OverlaySettings;
+    // V1 projects carried one shared `position`; migrate it to the
+    // per-element anchors so old layouts keep their look.
+    const rawPos = (ov as unknown as Record<string, unknown>).position;
+    if (typeof rawPos === "string" && ov.titlePosition === undefined) {
+      const pos = rawPos as OverlayAnchor;
+      legacy.titlePosition = pos;
+      legacy.artistPosition = pos;
+      legacy.albumPosition = pos;
+      legacy.customPosition = pos;
+      legacy.artworkPosition = pos;
+      legacy.watermarkPosition = pos;
+    }
+    settings.overlay = legacy;
   }
   return { settings, issues };
 }

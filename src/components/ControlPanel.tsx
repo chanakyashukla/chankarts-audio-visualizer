@@ -57,6 +57,22 @@ function ControlRenderer(props: {
   );
 }
 
+const ANCHOR_OPTIONS = [
+  { value: "top-left", label: "Top left" },
+  { value: "top-center", label: "Top centre" },
+  { value: "top-right", label: "Top right" },
+  { value: "bottom-left", label: "Bottom left" },
+  { value: "bottom-center", label: "Bottom centre" },
+  { value: "bottom-right", label: "Bottom right" },
+];
+
+const CORNER_OPTIONS = [
+  { value: "bottom-left", label: "Bottom left" },
+  { value: "bottom-right", label: "Bottom right" },
+  { value: "top-left", label: "Top left" },
+  { value: "top-right", label: "Top right" },
+];
+
 export function ControlPanel(): React.ReactElement {
   const visualizerId = useProjectStore((s) => s.visualizerId);
   const settings = useProjectStore((s) => s.settings);
@@ -83,11 +99,6 @@ export function ControlPanel(): React.ReactElement {
     if (path) {
       patchBackground({ type: "image", imagePath: path, imageSource: null });
     }
-  };
-
-  const onPickLogo = async () => {
-    const path = await pickImageFile();
-    if (path) patchOverlay({ showLogo: true, logoPath: path, logoSource: null });
   };
 
   return (
@@ -219,11 +230,19 @@ export function ControlPanel(): React.ReactElement {
           onChange={(v) => patchOverlay({ showTitle: v })}
         />
         {settings.overlay.showTitle ? (
-          <TextField
-            value={settings.overlay.titleText}
-            placeholder="Song title"
-            onChange={(v) => patchOverlay({ titleText: v })}
-          />
+          <>
+            <TextField
+              value={settings.overlay.titleText}
+              placeholder="Song title"
+              onChange={(v) => patchOverlay({ titleText: v })}
+            />
+            <SelectField
+              label="Title position"
+              value={settings.overlay.titlePosition}
+              options={ANCHOR_OPTIONS}
+              onChange={(v) => patchOverlay({ titlePosition: v as typeof settings.overlay.titlePosition })}
+            />
+          </>
         ) : null}
         <CheckRow
           label="Show artist name"
@@ -231,11 +250,19 @@ export function ControlPanel(): React.ReactElement {
           onChange={(v) => patchOverlay({ showArtist: v })}
         />
         {settings.overlay.showArtist ? (
-          <TextField
-            value={settings.overlay.artistText}
-            placeholder="Artist"
-            onChange={(v) => patchOverlay({ artistText: v })}
-          />
+          <>
+            <TextField
+              value={settings.overlay.artistText}
+              placeholder="Artist"
+              onChange={(v) => patchOverlay({ artistText: v })}
+            />
+            <SelectField
+              label="Artist position"
+              value={settings.overlay.artistPosition}
+              options={ANCHOR_OPTIONS}
+              onChange={(v) => patchOverlay({ artistPosition: v as typeof settings.overlay.artistPosition })}
+            />
+          </>
         ) : null}
         <CheckRow
           label="Show album title"
@@ -243,11 +270,19 @@ export function ControlPanel(): React.ReactElement {
           onChange={(v) => patchOverlay({ showAlbum: v })}
         />
         {settings.overlay.showAlbum ? (
-          <TextField
-            value={settings.overlay.albumText}
-            placeholder="Album"
-            onChange={(v) => patchOverlay({ albumText: v })}
-          />
+          <>
+            <TextField
+              value={settings.overlay.albumText}
+              placeholder="Album"
+              onChange={(v) => patchOverlay({ albumText: v })}
+            />
+            <SelectField
+              label="Album position"
+              value={settings.overlay.albumPosition}
+              options={ANCHOR_OPTIONS}
+              onChange={(v) => patchOverlay({ albumPosition: v as typeof settings.overlay.albumPosition })}
+            />
+          </>
         ) : null}
         <CheckRow
           label="Show custom text"
@@ -255,37 +290,57 @@ export function ControlPanel(): React.ReactElement {
           onChange={(v) => patchOverlay({ showCustomText: v })}
         />
         {settings.overlay.showCustomText ? (
-          <TextField
-            value={settings.overlay.customText}
-            placeholder="Custom text"
-            onChange={(v) => patchOverlay({ customText: v })}
-          />
+          <>
+            <TextField
+              value={settings.overlay.customText}
+              placeholder="Custom text"
+              onChange={(v) => patchOverlay({ customText: v })}
+            />
+            <SelectField
+              label="Custom text position"
+              value={settings.overlay.customPosition}
+              options={ANCHOR_OPTIONS}
+              onChange={(v) => patchOverlay({ customPosition: v as typeof settings.overlay.customPosition })}
+            />
+          </>
         ) : null}
         <CheckRow
           label="Show artwork"
           checked={settings.overlay.showArtwork}
           onChange={(v) => patchOverlay({ showArtwork: v })}
         />
-        <CheckRow
-          label="Show logo"
-          checked={settings.overlay.showLogo}
-          onChange={(v) => patchOverlay({ showLogo: v })}
-        />
-        <button className="btn wide ghost" onClick={() => void onPickLogo()} style={{ marginTop: 6 }}>
-          {settings.overlay.logoPath ? "Change logo image…" : "Choose logo image…"}
-        </button>
+        {settings.overlay.showArtwork ? (
+          <SelectField
+            label="Artwork position (left / right)"
+            value={settings.overlay.artworkPosition}
+            options={CORNER_OPTIONS}
+            onChange={(v) => patchOverlay({ artworkPosition: v as typeof settings.overlay.artworkPosition })}
+          />
+        ) : null}
         <CheckRow
           label="Show watermark"
           checked={settings.overlay.showWatermark}
           onChange={(v) => patchOverlay({ showWatermark: v })}
         />
         {settings.overlay.showWatermark ? (
-          <TextField
-            value={settings.overlay.watermarkText}
-            placeholder="Watermark text"
-            onChange={(v) => patchOverlay({ watermarkText: v })}
-          />
+          <>
+            <TextField
+              value={settings.overlay.watermarkText}
+              placeholder="Watermark text"
+              onChange={(v) => patchOverlay({ watermarkText: v })}
+            />
+            <SelectField
+              label="Watermark position"
+              value={settings.overlay.watermarkPosition}
+              options={ANCHOR_OPTIONS}
+              onChange={(v) => patchOverlay({ watermarkPosition: v as typeof settings.overlay.watermarkPosition })}
+            />
+          </>
         ) : null}
+        <div className="hint">
+          Each element owns its own position slot - overlays stack cleanly and
+          never cover each other. Place your logo from the Branding tab.
+        </div>
         <Slider
           label="Overlay font size"
           value={settings.overlay.fontSize}
@@ -307,19 +362,6 @@ export function ControlPanel(): React.ReactElement {
           label="Overlay text colour"
           value={settings.overlay.textColor}
           onChange={(v) => patchOverlay({ textColor: v })}
-        />
-        <SelectField
-          label="Overlay position"
-          value={settings.overlay.position}
-          options={[
-            { value: "top-left", label: "Top left" },
-            { value: "top-center", label: "Top centre" },
-            { value: "top-right", label: "Top right" },
-            { value: "bottom-left", label: "Bottom left" },
-            { value: "bottom-center", label: "Bottom centre" },
-            { value: "bottom-right", label: "Bottom right" },
-          ]}
-          onChange={(v) => patchOverlay({ position: v as typeof settings.overlay.position })}
         />
       </Section>
 

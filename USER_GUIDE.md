@@ -30,8 +30,8 @@ artwork is original ChankArts content).
    own layout - use *Fit All Text to Frame* whenever in doubt.
 6. **Add a logo** (optional) - the Branding tab places your logo in any
    corner.
-7. **Preview** - the big canvas shows exactly what the video will contain,
-   including the free-edition watermark.
+7. **Preview** - the big canvas shows exactly what the video will contain
+   (the optional overlay watermark included, if you enabled one).
 8. **Export video** - pick landscape/portrait/square, resolution, quality and
    frame rate, then Start Export.
 
@@ -57,7 +57,7 @@ relink.
 |---|---|---|
 | Standard visualizers (56) | ✓ | ✓ |
 | Premium visualizers (10) | Preview | ✓ incl. export |
-| MP4 export | ✓ with small ChankArts watermark | ✓ watermark-free |
+| MP4 export | ✓ | ✓ |
 
 See LICENSING.md for details. There are no subscriptions or accounts.
 

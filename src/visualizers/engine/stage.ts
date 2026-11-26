@@ -7,6 +7,8 @@ import type {
   ArtworkSettings,
   LogoSettings,
   LyricsState,
+  OverlayAnchor,
+  OverlaySettings,
   RenderEnv,
   StageMedia,
   TextComposition,
@@ -16,7 +18,6 @@ import type {
 import { parseColor, toCss } from "../../utils/color";
 import { alpha, roundedRectPath } from "./helpers";
 import { artworkComposition, drawLogoLayer } from "../../artwork/compositions";
-import { drawEntitlementWatermark } from "../../licensing/watermark";
 import { drawTitleArtist } from "../../typography/render";
 
 export type LyricDrawFn = (
@@ -151,6 +152,21 @@ function getScratch(w: number, h: number): HTMLCanvasElement {
 
 /* ---------------------------- overlays ---------------------------- */
 
+type Corner = "top-left" | "top-right" | "bottom-left" | "bottom-right";
+
+interface OverlayItem {
+  kind: "artwork" | "text";
+  anchor: OverlayAnchor;
+  height: number;
+  draw: (x: number, y: number, align: CanvasTextAlign) => void;
+}
+
+/**
+ * Draw the optional overlays using a collision-free anchor layout: every
+ * element (title, artist, album, custom text, watermark, artwork) owns an
+ * anchor slot and elements sharing a slot stack in a fixed order - overlay
+ * items can never overlap each other.
+ */
 export function drawOverlay(
   ctx: CanvasRenderingContext2D,
   settings: VisualizerSettings,
@@ -162,67 +178,165 @@ export function drawOverlay(
   const ov = settings.overlay;
   const pad = Math.max(16, Math.min(width, height) * 0.035);
   const fs = ov.fontSize * (height / 900);
-  const x =
-    ov.position === "top-left" || ov.position === "bottom-left"
-      ? pad
-      : ov.position === "top-center" || ov.position === "bottom-center"
-        ? width / 2
-        : width - pad;
-  const y = ov.position.startsWith("top") ? pad + fs : height - pad;
-  const align =
-    ov.position.endsWith("left") ? "left" : ov.position.endsWith("right") ? "right" : "center";
 
   ctx.save();
   ctx.globalAlpha = ov.opacity;
-  ctx.textAlign = align;
-  ctx.textBaseline = "alphabetic";
-  ctx.shadowColor = "rgba(0,0,0,0.7)";
-  ctx.shadowBlur = 8;
-  ctx.shadowOffsetY = 2;
 
-  const lines: { text: string; weight: number; size: number; color: string }[] = [];
-  if (ov.showTitle && !suppress.title && ov.titleText.trim())
-    lines.push({ text: ov.titleText, weight: 700, size: fs * 1.25, color: ov.textColor });
-  if (ov.showArtist && !suppress.artist && ov.artistText.trim())
-    lines.push({ text: ov.artistText, weight: 500, size: fs, color: ov.textColor });
-  if (ov.showAlbum && ov.albumText.trim())
-    lines.push({ text: ov.albumText, weight: 400, size: fs * 0.85, color: ov.textColor });
-  if (ov.showCustomText && ov.customText.trim())
-    lines.push({ text: ov.customText, weight: 400, size: fs * 0.9, color: ov.textColor });
+  const items: OverlayItem[] = [];
 
-  const blockHeight = lines.length * fs * 1.35;
-  let ty = ov.position.startsWith("top") ? y : y - blockHeight + fs;
-  for (const line of lines) {
-    ctx.font = `${line.weight} ${line.size}px system-ui, -apple-system, sans-serif`;
-    ctx.fillStyle = line.color;
-    ctx.fillText(line.text, x, ty);
-    ty += fs * 1.35;
-  }
-
-  if (ov.showWatermark && ov.watermarkText.trim()) {
-    ctx.font = `500 ${fs * 0.72}px system-ui, -apple-system, sans-serif`;
-    ctx.fillStyle = "rgba(255,255,255,0.55)";
-    const wx = width - pad;
-    const wy = height - pad * 0.45;
-    ctx.textAlign = "right";
-    ctx.fillText(ov.watermarkText, wx, wy);
-  }
-
-  if (ov.showArtwork && media.artwork && media.artwork.complete && media.artwork.naturalWidth > 0) {
+  // artwork overlay - its own user-selectable corner
+  if (
+    ov.showArtwork &&
+    media.artwork &&
+    media.artwork.complete &&
+    media.artwork.naturalWidth > 0
+  ) {
     const s = fs * 4.2;
-    const ax = align === "right" ? x - s : align === "center" ? x - s / 2 : x;
-    const ay = ov.position.startsWith("top") ? pad : height - pad - s;
-    ctx.save();
-    roundedRectPath(ctx, ax, ay, s, s, s * 0.08);
-    ctx.clip();
-    ctx.drawImage(media.artwork, ax, ay, s, s);
-    ctx.restore();
-    ctx.strokeStyle = "rgba(255,255,255,0.25)";
-    ctx.lineWidth = 2;
-    roundedRectPath(ctx, ax, ay, s, s, s * 0.08);
-    ctx.stroke();
+    items.push({
+      kind: "artwork",
+      anchor: ov.artworkPosition,
+      height: s,
+      draw: (x, _y, align) => {
+        const ax = align === "right" ? x - s : align === "center" ? x - s / 2 : x;
+        const ay = ov.artworkPosition.startsWith("top") ? pad : height - pad - s;
+        ctx.save();
+        roundedRectPath(ctx, ax, ay, s, s, s * 0.08);
+        ctx.clip();
+        ctx.drawImage(media.artwork!, ax, ay, s, s);
+        ctx.restore();
+        ctx.strokeStyle = "rgba(255,255,255,0.25)";
+        ctx.lineWidth = 2;
+        roundedRectPath(ctx, ax, ay, s, s, s * 0.08);
+        ctx.stroke();
+      },
+    });
+  }
+
+  const textItems: {
+    show: boolean;
+    text: string;
+    weight: number;
+    size: number;
+    color: string;
+    anchor: OverlayAnchor;
+  }[] = [
+    { show: ov.showTitle && !suppress.title, text: ov.titleText, weight: 700, size: fs * 1.25, color: ov.textColor, anchor: ov.titlePosition },
+    { show: ov.showArtist && !suppress.artist, text: ov.artistText, weight: 500, size: fs, color: ov.textColor, anchor: ov.artistPosition },
+    { show: ov.showAlbum, text: ov.albumText, weight: 400, size: fs * 0.85, color: ov.textColor, anchor: ov.albumPosition },
+    { show: ov.showCustomText, text: ov.customText, weight: 400, size: fs * 0.9, color: ov.textColor, anchor: ov.customPosition },
+    {
+      show: ov.showWatermark,
+      text: ov.watermarkText,
+      weight: 500,
+      size: fs * 0.72,
+      color: "rgba(255,255,255,0.6)",
+      anchor: ov.watermarkPosition,
+    },
+  ];
+  for (const t of textItems) {
+    if (!t.show || !t.text.trim()) continue;
+    items.push({
+      kind: "text",
+      anchor: t.anchor,
+      height: t.size * 1.35,
+      draw: (x, y, align) => {
+        ctx.font = `${t.weight} ${t.size}px system-ui, -apple-system, sans-serif`;
+        ctx.textAlign = align;
+        ctx.shadowColor = "rgba(0,0,0,0.7)";
+        ctx.shadowBlur = 8;
+        ctx.shadowOffsetY = 2;
+        ctx.fillStyle = t.color;
+        ctx.fillText(t.text, x, y);
+        ctx.shadowBlur = 0;
+        ctx.shadowOffsetY = 0;
+      },
+    });
+  }
+
+  // per-anchor stacking: top slots grow downward, bottom slots upward
+  const anchors: OverlayAnchor[] = [
+    "top-left",
+    "top-center",
+    "top-right",
+    "bottom-left",
+    "bottom-center",
+    "bottom-right",
+  ];
+  for (const anchor of anchors) {
+    const slot = items.filter((i) => i.anchor === anchor);
+    if (slot.length === 0) continue;
+    const align: CanvasTextAlign = anchor.endsWith("left")
+      ? "left"
+      : anchor.endsWith("right")
+        ? "right"
+        : "center";
+    const x = anchor.endsWith("left") ? pad : anchor.endsWith("right") ? width - pad : width / 2;
+    const top = anchor.startsWith("top");
+    let cursor = top ? pad : height - pad;
+    for (const item of slot) {
+      if (item.kind === "artwork") {
+        item.draw(x, cursor, align);
+        cursor += item.height * (top ? 1.12 : -1.12);
+      } else {
+        const y = top ? cursor + item.height * 0.78 : cursor - item.height * 0.22;
+        item.draw(x, y, align);
+        cursor += item.height * (top ? 1 : -1);
+      }
+    }
   }
   ctx.restore();
+}
+
+/** Occupancy map of the four corners by overlay elements. */
+export function overlayCornerUsage(ov: OverlaySettings): Record<Corner, number> {
+  const usage: Record<Corner, number> = {
+    "top-left": 0,
+    "top-right": 0,
+    "bottom-left": 0,
+    "bottom-right": 0,
+  };
+  const bump = (anchor: OverlayAnchor, n = 1) => {
+    if (anchor === "top-left") usage["top-left"] += n;
+    else if (anchor === "top-right") usage["top-right"] += n;
+    else if (anchor === "bottom-left") usage["bottom-left"] += n;
+    else if (anchor === "bottom-right") usage["bottom-right"] += n;
+    else if (anchor === "top-center") {
+      usage["top-left"] += n / 2;
+      usage["top-right"] += n / 2;
+    } else {
+      usage["bottom-left"] += n / 2;
+      usage["bottom-right"] += n / 2;
+    }
+  };
+  if (ov.showTitle && ov.titleText.trim()) bump(ov.titlePosition);
+  if (ov.showArtist && ov.artistText.trim()) bump(ov.artistPosition);
+  if (ov.showAlbum && ov.albumText.trim()) bump(ov.albumPosition);
+  if (ov.showCustomText && ov.customText.trim()) bump(ov.customPosition);
+  if (ov.showWatermark && ov.watermarkText.trim()) bump(ov.watermarkPosition, 0.5);
+  if (ov.showArtwork) bump(ov.artworkPosition, 2);
+  return usage;
+}
+
+/**
+ * Resolve the logo corner: "auto" picks the corner least used by overlays,
+ * so the logo never lands on top of text or artwork.
+ */
+export function resolveLogoCorner(
+  logo: LogoSettings,
+  ov: OverlaySettings,
+): Corner {
+  if (logo.corner !== "auto") return logo.corner;
+  const usage = overlayCornerUsage(ov);
+  const order: Corner[] = ["bottom-right", "bottom-left", "top-right", "top-left"];
+  let best: Corner = "bottom-right";
+  let bestScore = Infinity;
+  for (const corner of order) {
+    if (usage[corner] < bestScore) {
+      bestScore = usage[corner];
+      best = corner;
+    }
+  }
+  return best;
 }
 
 /* ----------------------------- stage ------------------------------ */
@@ -324,13 +438,21 @@ export function renderComposition(
   if (content.lyrics && content.lyricRenderer && content.lyrics.enabled) {
     content.lyricRenderer(ctx, frame, content.lyrics, env);
   }
-  drawLogoLayer(ctx, content.logo, content.media.logo, env);
   drawOverlay(ctx, content.settings, content.media, width, height, {
     title: content.text.title.enabled,
     artist: content.text.artist.enabled,
   });
   drawTitleArtist(ctx, content.text, env);
-  drawEntitlementWatermark(ctx, env);
+  // logo drawn last with smart corner resolution (never covers overlays)
+  drawLogoLayer(
+    ctx,
+    {
+      ...content.logo,
+      corner: resolveLogoCorner(content.logo, content.settings.overlay),
+    },
+    content.media.logo,
+    env,
+  );
   ctx.restore();
 }
 

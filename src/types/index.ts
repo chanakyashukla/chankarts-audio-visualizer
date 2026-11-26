@@ -114,22 +114,29 @@ export interface BackgroundSettings {
 export interface OverlaySettings {
   showArtist: boolean;
   artistText: string;
+  artistPosition: OverlayAnchor;
   showTitle: boolean;
   titleText: string;
+  titlePosition: OverlayAnchor;
   showAlbum: boolean;
   albumText: string;
+  albumPosition: OverlayAnchor;
   showCustomText: boolean;
   customText: string;
+  customPosition: OverlayAnchor;
   showLogo: boolean;
   logoPath: string | null;
   logoSource: string | null;
   showArtwork: boolean;
+  artworkPosition: OverlayAnchor;
   showWatermark: boolean;
   watermarkText: string;
+  watermarkPosition: OverlayAnchor;
   fontSize: number;
   opacity: number;
   textColor: string;
-  position:
+  /** Legacy V1 shared position - kept only for project migration. */
+  position?:
     | "top-left"
     | "top-center"
     | "top-right"
@@ -137,6 +144,16 @@ export interface OverlaySettings {
     | "bottom-center"
     | "bottom-right";
 }
+
+/** Anchor slots for overlay elements - each element owns its own slot so
+ *  overlay items never overlap: elements sharing an anchor stack cleanly. */
+export type OverlayAnchor =
+  | "top-left"
+  | "top-center"
+  | "top-right"
+  | "bottom-left"
+  | "bottom-center"
+  | "bottom-right";
 
 export interface VisualizerSettings {
   /* Colour */
@@ -380,7 +397,8 @@ export interface LogoSettings {
   enabled: boolean;
   imagePath: string | null;
   imageSource: string | null;
-  corner: "top-left" | "top-right" | "bottom-left" | "bottom-right";
+  /** "auto" places the logo in the corner least used by overlays. */
+  corner: "top-left" | "top-right" | "bottom-left" | "bottom-right" | "auto";
   /** Height in reference pixels (scaled with output height / 1080). */
   size: number;
   opacity: number;
