@@ -4,6 +4,8 @@
 
 import type {
   AnalysisFrame,
+  ArtworkSettings,
+  LogoSettings,
   LyricsState,
   RenderEnv,
   StageMedia,
@@ -12,6 +14,7 @@ import type {
 } from "../../types";
 import { parseColor, toCss } from "../../utils/color";
 import { alpha, roundedRectPath } from "./helpers";
+import { artworkComposition, drawLogoLayer } from "../../artwork/compositions";
 
 export type LyricDrawFn = (
   ctx: CanvasRenderingContext2D,
@@ -26,6 +29,8 @@ export interface StageContent {
   visualizer: Visualizer | null;
   visState: unknown;
   settings: VisualizerSettings;
+  artwork: ArtworkSettings;
+  logo: LogoSettings;
   lyrics: LyricsState | null;
   lyricRenderer: LyricDrawFn | null;
   media: StageMedia;
@@ -198,16 +203,6 @@ export function drawOverlay(
     ctx.fillText(ov.watermarkText, wx, wy);
   }
 
-  if (ov.showLogo && media.logo && media.logo.complete && media.logo.naturalWidth > 0) {
-    const lh = fs * 2.6;
-    const lw = (media.logo.naturalWidth / media.logo.naturalHeight) * lh;
-    let lx = x;
-    if (align === "right") lx = x - lw;
-    else if (align === "center") lx = x - lw / 2;
-    const ly = ov.position.startsWith("top") ? y - lh - blockHeight : y + fs * 0.2;
-    ctx.drawImage(media.logo, lx, ly, lw, lh);
-  }
-
   if (ov.showArtwork && media.artwork && media.artwork.complete && media.artwork.naturalWidth > 0) {
     const s = fs * 4.2;
     const ax = align === "right" ? x - s : align === "center" ? x - s / 2 : x;
@@ -227,8 +222,12 @@ export function drawOverlay(
 
 /* ----------------------------- stage ------------------------------ */
 
-/** Compose one frame into `ctx` using `layerCtx` for the visualizer layer. */
-export function drawStage(
+/**
+ * Shared composition renderer. The live preview and the video export both
+ * call this with deterministic inputs (frame + env) - there is no separate
+ * export renderer.
+ */
+export function renderComposition(
   ctx: CanvasRenderingContext2D,
   layerCtx: CanvasRenderingContext2D,
   frame: AnalysisFrame,
@@ -240,15 +239,27 @@ export function drawStage(
   ctx.clearRect(0, 0, width, height);
   drawBackground(ctx, content.settings, content.media, width, height);
 
+  const art = content.artwork;
+  const comp = art.enabled ? artworkComposition(art.style) : null;
+  const artImage = content.media.artwork;
+
+  if (comp?.before) {
+    ctx.save();
+    comp.before(ctx, frame, art, artImage, env);
+    ctx.restore();
+  }
+
   const vis = content.visualizer;
   if (vis) {
     layerCtx.save();
     layerCtx.clearRect(0, 0, width, height);
-    layerCtx.globalAlpha = content.settings.opacity;
-    if (content.settings.blur > 0.5) {
-      // Multi-offset approximation keeps us independent of ctx.filter.
-      layerCtx.filter = "none";
+    const region = comp?.region ? comp.region(env) : null;
+    if (region) {
+      layerCtx.beginPath();
+      layerCtx.rect(region.x + width / 2, region.y + height / 2, region.w, region.h);
+      layerCtx.clip();
     }
+    layerCtx.globalAlpha = content.settings.opacity;
     vis.render(layerCtx, frame, content.settings, env, content.visState);
     layerCtx.restore();
 
@@ -299,12 +310,22 @@ export function drawStage(
     }
   }
 
+  if (comp?.after) {
+    ctx.save();
+    comp.after(ctx, frame, art, artImage, env);
+    ctx.restore();
+  }
+
   if (content.lyrics && content.lyricRenderer && content.lyrics.enabled) {
     content.lyricRenderer(ctx, frame, content.lyrics, env);
   }
+  drawLogoLayer(ctx, content.logo, content.media.logo, env);
   drawOverlay(ctx, content.settings, content.media, width, height);
   ctx.restore();
 }
+
+/** Backwards-compatible alias used by the preview loop. */
+export const drawStage = renderComposition;
 
 /** Convenience for thumbnails: draw a static composition on a small canvas. */
 export function renderThumbnail(
@@ -329,7 +350,7 @@ export function renderThumbnail(
     quality: "medium",
     media: content.media,
   };
-  drawStage(ctx, layerCtx, frame, content, env);
+  renderComposition(ctx, layerCtx, frame, content, env);
 }
 
 export { alpha, parseColor, toCss };

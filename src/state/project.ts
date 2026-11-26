@@ -3,9 +3,14 @@
 
 import { create } from "zustand";
 import type {
+  Aspect,
+  ArtworkSettings,
   BackgroundSettings,
   ColorTheme,
+  Composition,
+  ExportSettings,
   ImportedAudio,
+  LogoSettings,
   LyricsState,
   LyricLine,
   LyricTypography,
@@ -21,6 +26,8 @@ import {
   serializeProject,
   toBundle,
 } from "../projects/serialization";
+import { DEFAULT_COMPOSITION } from "../artwork/defaults";
+import { extractPalette } from "../artwork/palette";
 import { mergeSettings } from "../visualizers/engine/settings";
 import { DEFAULT_LYRICS_STATE } from "../lyrics/defaults";
 import { normalizeLineEnds, nudgeLine, setLineEnd, setLineStart } from "../lyrics/timing";
@@ -42,6 +49,7 @@ export interface ProjectSlice {
   audio: ImportedAudio | null;
   visualizerId: string;
   settings: VisualizerSettings;
+  composition: Composition;
   lyrics: LyricsState;
   timeline: TimelineState;
   customPresets: SavedPreset[];
@@ -58,6 +66,14 @@ export interface ProjectSlice {
   patchBackground: (patch: Partial<BackgroundSettings>) => void;
   patchOverlay: (patch: Partial<OverlaySettings>) => void;
   resetSettings: () => void;
+
+  setAspect: (aspect: Aspect) => void;
+  patchArtwork: (patch: Partial<ArtworkSettings>) => void;
+  patchLogo: (patch: Partial<LogoSettings>) => void;
+  patchExportSettings: (patch: Partial<ExportSettings>) => void;
+  setArtworkImage: (path: string | null) => Promise<void>;
+  setLogoImage: (path: string | null) => void;
+  applyArtworkPalette: () => void;
 
   setLyrics: (patch: Partial<LyricsState>) => void;
   setTypography: (patch: Partial<LyricTypography>) => void;
@@ -103,6 +119,7 @@ function freshState() {
     audio: null as ImportedAudio | null,
     visualizerId: defaultVisualizer().id,
     settings: freshSettings(),
+    composition: JSON.parse(JSON.stringify(DEFAULT_COMPOSITION)) as Composition,
     lyrics: JSON.parse(JSON.stringify(DEFAULT_LYRICS_STATE)) as LyricsState,
     timeline: defaultTimeline(),
   };
@@ -204,6 +221,68 @@ export const useProjectStore = create<ProjectSlice>((set, get) => ({
       dirty: true,
     });
     useAppStore.getState().toast("info", "Visualizer settings reset to defaults");
+  },
+
+  setAspect: (aspect) => {
+    set({ composition: { ...get().composition, aspect }, dirty: true });
+  },
+
+  patchArtwork: (patch) => {
+    set({
+      composition: {
+        ...get().composition,
+        artwork: { ...get().composition.artwork, ...patch },
+      },
+      dirty: true,
+    });
+  },
+
+  patchLogo: (patch) => {
+    set({
+      composition: { ...get().composition, logo: { ...get().composition.logo, ...patch } },
+      dirty: true,
+    });
+  },
+
+  patchExportSettings: (patch) => {
+    set({
+      composition: { ...get().composition, export: { ...get().composition.export, ...patch } },
+      dirty: true,
+    });
+  },
+
+  setArtworkImage: async (path) => {
+    const artwork = { ...get().composition.artwork, imagePath: path, imageSource: null };
+    if (path) {
+      artwork.enabled = true;
+      // Best-effort palette extraction for theme matching.
+      try {
+        artwork.palette = await extractPalette(path);
+      } catch {
+        artwork.palette = [];
+      }
+    }
+    set({ composition: { ...get().composition, artwork }, dirty: true });
+  },
+
+  setLogoImage: (path) => {
+    const logo = { ...get().composition.logo, imagePath: path, imageSource: null };
+    if (path) logo.enabled = true;
+    set({ composition: { ...get().composition, logo }, dirty: true });
+  },
+
+  applyArtworkPalette: () => {
+    const palette = get().composition.artwork.palette;
+    if (palette.length === 0) {
+      useAppStore.getState().toast("warning", "No artwork palette yet - import artwork first");
+      return;
+    }
+    get().patchSettings({
+      color1: palette[0] ?? get().settings.color1,
+      color2: palette[1] ?? get().settings.color2,
+      color3: palette[2] ?? get().settings.color3,
+    });
+    useAppStore.getState().toast("success", "Visualizer colours set from artwork palette");
   },
 
   setLyrics: (patch) => {
@@ -358,6 +437,7 @@ export const useProjectStore = create<ProjectSlice>((set, get) => ({
         audio: state.audio,
         visualizerId: state.visualizerId,
         settings: state.settings,
+        composition: state.composition,
         lyrics: state.lyrics,
         timeline: state.timeline,
         customPresets: state.customPresets,
@@ -414,6 +494,7 @@ export const useProjectStore = create<ProjectSlice>((set, get) => ({
       audio: bundle.audio,
       visualizerId: visualizerById(bundle.visualizerId) ? bundle.visualizerId : defaultVisualizer().id,
       settings: bundle.settings,
+      composition: bundle.composition,
       lyrics: bundle.lyrics,
       timeline: bundle.timeline,
       customPresets: [...get().customPresets, ...bundle.customPresets.filter((p) => !get().customPresets.some((q) => q.id === p.id))],
@@ -480,6 +561,7 @@ export const useProjectStore = create<ProjectSlice>((set, get) => ({
           audio: state.audio,
           visualizerId: state.visualizerId,
           settings: state.settings,
+          composition: state.composition,
           lyrics: state.lyrics,
           timeline: state.timeline,
           customPresets: state.customPresets,
@@ -511,6 +593,7 @@ export const useProjectStore = create<ProjectSlice>((set, get) => ({
           audio: state.audio,
           visualizerId: state.visualizerId,
           settings: state.settings,
+          composition: state.composition,
           lyrics: state.lyrics,
           timeline: state.timeline,
           customPresets: state.customPresets,

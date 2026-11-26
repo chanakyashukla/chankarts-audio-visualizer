@@ -196,7 +196,9 @@ export type VisualizerCategory =
   | "Waveform & Oscilloscope"
   | "Geometric & Abstract"
   | "Particles & Atmosphere"
-  | "Cinematic & Creative";
+  | "Cinematic & Creative"
+  | "Portrait & Vertical"
+  | "Square & Social";
 
 export interface RenderEnv {
   width: number;
@@ -224,6 +226,8 @@ export interface Visualizer {
   name: string;
   category: VisualizerCategory;
   description: string;
+  /** Composition formats this design is built for. Omitted = all formats. */
+  aspects?: Aspect[];
   controls: ControlSpec[];
   defaultSettings: Partial<VisualizerSettings>;
   createState?(): unknown;
@@ -308,6 +312,94 @@ export interface LyricsState {
   showRomanization: boolean;
 }
 
+/* ============================ Composition ========================== */
+
+export type Aspect = "landscape" | "portrait" | "square";
+
+export type BlendMode =
+  | "normal"
+  | "screen"
+  | "multiply"
+  | "overlay"
+  | "soft-light"
+  | "lighter"
+  | "lighten";
+
+export type ArtworkStyleId =
+  | "full-background"
+  | "blurred-center"
+  | "circular-vinyl"
+  | "reactive-frame"
+  | "radial-spectrum"
+  | "floating"
+  | "art-landscape"
+  | "split"
+  | "audio-reactive"
+  | "atmospheric";
+
+export interface ArtworkSettings {
+  enabled: boolean;
+  style: ArtworkStyleId;
+  /** Absolute path of the artwork image (stored in projects). */
+  imagePath: string | null;
+  /** Runtime-only decoded image source. */
+  imageSource: string | null;
+  scale: number;
+  posX: number;
+  posY: number;
+  rotation: number;
+  /** Zoom-crop factor (1 = fit, higher = crop in). */
+  cropZoom: number;
+  cropX: number;
+  cropY: number;
+  cornerRadius: number;
+  circularMask: boolean;
+  border: number;
+  borderColor: string;
+  shadow: number;
+  glow: number;
+  blur: number;
+  opacity: number;
+  /** Subtle depth drift reacting to audio. */
+  parallax: number;
+  backgroundDim: number;
+  backgroundBlur: number;
+  blend: BlendMode;
+  audioReactive: boolean;
+  /** Palette extracted from the artwork (cache, for theme matching). */
+  palette: string[];
+}
+
+export interface LogoSettings {
+  enabled: boolean;
+  imagePath: string | null;
+  imageSource: string | null;
+  corner: "top-left" | "top-right" | "bottom-left" | "bottom-right";
+  /** Height in reference pixels (scaled with output height / 1080). */
+  size: number;
+  opacity: number;
+  margin: number;
+  shadow: number;
+  glow: number;
+}
+
+export interface ExportSettings {
+  width: number;
+  height: number;
+  fps: number;
+  quality: "smaller" | "standard" | "high";
+  includeAudio: boolean;
+  outputDirectory: string | null;
+  outputFileName: string;
+}
+
+export interface Composition {
+  aspect: Aspect;
+  artwork: ArtworkSettings;
+  logo: LogoSettings;
+  export: ExportSettings;
+}
+
 /* ============================= Project ============================= */
 
 export interface TimelineState {
@@ -319,7 +411,7 @@ export interface TimelineState {
 
 export interface CavProject {
   format: "cavproj";
-  version: 1;
+  version: number;
   appVersion: string;
   name: string;
   createdAt: string;
@@ -340,6 +432,8 @@ export interface CavProject {
     /** Saved custom presets embedded for convenience. */
     favoriteIds: string[];
   };
+  /** V2: aspect + artwork composition + logo + export settings. */
+  composition: Composition;
   lyrics: LyricsState;
   timeline: TimelineState;
   customPresets: SavedPreset[];

@@ -6,6 +6,7 @@ import type {
   AppSettings,
   CavProject,
   ColorTheme,
+  Composition,
   ImportedAudio,
   LyricsState,
   LyricLine,
@@ -14,17 +15,19 @@ import type {
   VisualizerSettings,
 } from "../types";
 import { sanitizeSettings, mergeSettings } from "../visualizers/engine/settings";
+import { sanitizeComposition } from "../artwork/defaults";
 import { DEFAULT_LYRICS_STATE, DEFAULT_LYRIC_TYPOGRAPHY } from "../lyrics/defaults";
 import { normalizeLineEnds } from "../lyrics/timing";
 import { uid } from "../utils/format";
 
 export const PROJECT_FORMAT = "cavproj";
-export const PROJECT_VERSION = 1;
+export const PROJECT_VERSION = 2;
 
 export interface ProjectBundle {
   audio: ImportedAudio | null;
   visualizerId: string;
   settings: VisualizerSettings;
+  composition: Composition;
   lyrics: LyricsState;
   timeline: TimelineState;
   customPresets: SavedPreset[];
@@ -71,6 +74,7 @@ export function buildProject(bundle: ProjectBundle, meta: {
       settings: bundle.settings,
       favoriteIds: bundle.favoritePresetIds,
     },
+    composition: bundle.composition,
     lyrics: bundle.lyrics,
     timeline: bundle.timeline,
     customPresets: bundle.customPresets,
@@ -176,6 +180,18 @@ export function validateProject(raw: unknown): ValidationResult {
     issues.push("project name was invalid; using default");
   }
 
+  // V1 -> V2 migration: derive a composition from legacy overlay logo fields.
+  let composition = sanitizeComposition(o.composition);
+  if (o.version === 1 || o.composition === undefined) {
+    const overlay = settings.overlay as unknown as Record<string, unknown>;
+    if (overlay.showLogo === true && typeof overlay.logoPath === "string") {
+      composition = {
+        ...composition,
+        logo: { ...composition.logo, enabled: true, imagePath: overlay.logoPath },
+      };
+    }
+  }
+
   const audioRaw = o.audio as Record<string, unknown> | null | undefined;
   let audio: CavProject["audio"] = null;
   if (audioRaw && typeof audioRaw === "object") {
@@ -231,6 +247,7 @@ export function validateProject(raw: unknown): ValidationResult {
         ? vis.favoriteIds.filter((f): f is string => typeof f === "string")
         : [],
     },
+    composition,
     lyrics: sanitizeLyrics(o.lyrics, issues),
     timeline: sanitizeTimeline(o.timeline),
     customPresets: Array.isArray(o.customPresets)
@@ -269,6 +286,7 @@ export function toBundle(project: CavProject): ProjectBundle {
       : null,
     visualizerId: project.visualizer.presetId,
     settings: mergeSettings(project.visualizer.settings as Partial<VisualizerSettings>),
+    composition: sanitizeComposition(project.composition),
     lyrics: project.lyrics,
     timeline: project.timeline,
     customPresets: project.customPresets,

@@ -1,4 +1,5 @@
 // Stage component: owns the canvas and the 60fps composition loop.
+// The same renderComposition used by video export drives this preview.
 
 import React, { useEffect, useRef } from "react";
 import { audioEngine } from "../audio/engine";
@@ -6,10 +7,10 @@ import { drawLyrics } from "../lyrics/render";
 import { getMedia, subscribeMedia } from "../media/images";
 import { useAppStore } from "../state/app";
 import { useProjectStore } from "../state/project";
-import { drawStage, renderThumbnail } from "../visualizers/engine/stage";
+import { renderComposition, renderThumbnail } from "../visualizers/engine/stage";
 import { createFakeFrame } from "../visualizers/engine/fakeFrame";
 import { visualizerById } from "../visualizers/registry";
-import type { RenderEnv, VisualizerSettings } from "../types";
+import type { Aspect, RenderEnv, VisualizerSettings } from "../types";
 
 interface LoopState {
   visId: string | null;
@@ -21,7 +22,17 @@ interface LoopState {
   mediaVersion: number;
 }
 
-export function Stage(props: { style?: React.CSSProperties }): React.ReactElement {
+export const ASPECT_RATIO: Record<Aspect, number> = {
+  landscape: 16 / 9,
+  portrait: 9 / 16,
+  square: 1,
+};
+
+export function Stage(props: {
+  aspect: Aspect;
+  zoom?: number;
+  style?: React.CSSProperties;
+}): React.ReactElement {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const loopRef = useRef<LoopState>({
@@ -57,8 +68,8 @@ export function Stage(props: { style?: React.CSSProperties }): React.ReactElemen
       const appScale = useAppStore.getState().appSettings.renderScale;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const qualityScale = loopRef.current.quality === "low" ? 0.75 : 1;
-      const w = Math.max(320, Math.round(rect.width * dpr * appScale * qualityScale));
-      const h = Math.max(180, Math.round(rect.height * dpr * appScale * qualityScale));
+      const w = Math.max(240, Math.round(rect.width * dpr * appScale * qualityScale));
+      const h = Math.max(240, Math.round(rect.height * dpr * appScale * qualityScale));
       if (canvas.width !== w || canvas.height !== h) {
         canvas.width = w;
         canvas.height = h;
@@ -100,10 +111,12 @@ export function Stage(props: { style?: React.CSSProperties }): React.ReactElemen
       };
 
       const settings: VisualizerSettings = project.settings;
-      drawStage(ctx, layerCtx, analysis, {
+      renderComposition(ctx, layerCtx, analysis, {
         visualizer: vis,
         visState: loop.visState,
         settings,
+        artwork: project.composition.artwork,
+        logo: project.composition.logo,
         lyrics: project.lyrics.enabled && project.lyrics.lines.length > 0 ? project.lyrics : null,
         lyricRenderer: drawLyrics,
         media: getMedia(),
@@ -134,8 +147,19 @@ export function Stage(props: { style?: React.CSSProperties }): React.ReactElemen
     };
   }, []);
 
+  const ratio = ASPECT_RATIO[props.aspect];
+  const zoom = props.zoom ?? 1;
+
   return (
-    <div className="stage-frame" ref={wrapRef} style={props.style}>
+    <div className="stage-frame" ref={wrapRef} style={{
+      aspectRatio: String(ratio),
+      width: ratio >= 1 ? "100%" : "auto",
+      height: ratio >= 1 ? "auto" : "100%",
+      maxWidth: "100%",
+      maxHeight: "100%",
+      transform: zoom !== 1 ? `scale(${zoom})` : undefined,
+      ...props.style,
+    }}>
       <canvas ref={canvasRef} />
       <div className="stage-toolbar">
         <button
@@ -170,6 +194,8 @@ export function drawPresetThumbnail(
       visualizer: vis,
       visState: vis.createState ? vis.createState() : {},
       settings,
+      artwork: { ...useProjectStore.getState().composition.artwork, enabled: false },
+      logo: { ...useProjectStore.getState().composition.logo, enabled: false },
       lyrics: null,
       lyricRenderer: null,
       media: getMedia(),

@@ -13,13 +13,14 @@ export function LyricsStudio(props: {
   onSelectLine: (id: string | null) => void;
   tapSync: () => void;
 }): React.ReactElement {
+  const aspect = useProjectStore((s) => s.composition.aspect);
   return (
     <>
       <LeftPanel />
       <div className="center">
         <div className="lyrics-layout">
           <div className="stage-wrap" style={{ padding: 12 }}>
-            <Stage />
+            <Stage aspect={aspect} />
           </div>
           <Timeline
             selectedLineId={props.selectedLineId}

@@ -10,6 +10,7 @@ import { visualizerById } from "../visualizers/registry";
 export function VisualizerStudio(): React.ReactElement {
   const visualizerId = useProjectStore((s) => s.visualizerId);
   const audio = useProjectStore((s) => s.audio);
+  const aspect = useProjectStore((s) => s.composition.aspect);
   const vis = visualizerById(visualizerId);
 
   return (
@@ -17,7 +18,7 @@ export function VisualizerStudio(): React.ReactElement {
       <LeftPanel />
       <div className="center">
         <div className="stage-wrap">
-          <Stage />
+          <Stage aspect={aspect} />
           <div className="stage-status">
             <span className="badge accent">{vis?.name ?? "No visualizer"}</span>
             {audio ? (

@@ -11,6 +11,7 @@ import {
   DEFAULT_APP_SETTINGS,
 } from "../src/projects/serialization";
 import { mergeSettings } from "../src/visualizers/engine/settings";
+import { DEFAULT_COMPOSITION } from "../src/artwork/defaults";
 import { DEFAULT_LYRICS_STATE } from "../src/lyrics/defaults";
 import type { ImportedAudio } from "../src/types";
 
@@ -48,6 +49,11 @@ function sampleBundle() {
     audio: sampleAudio(),
     visualizerId: "vinyl-record",
     settings: mergeSettings({ glow: 0.77 }),
+    composition: {
+      ...DEFAULT_COMPOSITION,
+      aspect: "square" as const,
+      artwork: { ...DEFAULT_COMPOSITION.artwork, enabled: true, style: "circular-vinyl" as const },
+    },
     lyrics: {
       ...DEFAULT_LYRICS_STATE,
       lines: [
