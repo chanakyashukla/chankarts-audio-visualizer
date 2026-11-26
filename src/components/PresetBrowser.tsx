@@ -1,16 +1,32 @@
-// Preset browser: thumbnails, categories, search, favorites and recents.
+// Preset browser: thumbnails, categories, aspect filters, search,
+// favorites and recents.
 
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { mergeSettings } from "../visualizers/engine/settings";
 import {
   CATEGORIES,
-  searchVisualizers,
+  browseVisualizers,
+  visualizerAspects,
   visualizerById,
 } from "../visualizers/registry";
 import { drawPresetThumbnail } from "./Stage";
 import { useAppStore } from "../state/app";
 import { useProjectStore } from "../state/project";
-import type { Visualizer, VisualizerCategory } from "../types";
+import type { Aspect, Visualizer, VisualizerCategory } from "../types";
+
+const ASPECT_FILTERS: { value: Aspect | "all"; label: string }[] = [
+  { value: "all", label: "All" },
+  { value: "landscape", label: "16:9" },
+  { value: "portrait", label: "9:16" },
+  { value: "square", label: "1:1" },
+];
+
+function thumbSize(v: Visualizer): { w: number; h: number } {
+  const aspects = visualizerAspects(v);
+  if (aspects.length === 1 && aspects[0] === "portrait") return { w: 180, h: 320 };
+  if (aspects.length === 1 && aspects[0] === "square") return { w: 256, h: 256 };
+  return { w: 320, h: 180 };
+}
 
 function PresetCard(props: {
   visualizer: Visualizer;
@@ -20,6 +36,7 @@ function PresetCard(props: {
   onToggleFavorite: () => void;
 }): React.ReactElement {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const size = thumbSize(props.visualizer);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -29,13 +46,21 @@ function PresetCard(props: {
     // Thumbnails are static previews - draw once per card.
   }, [props.visualizer.id]);
 
+  const aspects = visualizerAspects(props.visualizer);
   return (
     <div
       className={`preset-card${props.selected ? " selected" : ""}`}
       onClick={props.onSelect}
       title={props.visualizer.description}
     >
-      <canvas ref={canvasRef} width={320} height={180} />
+      <canvas ref={canvasRef} width={size.w} height={size.h} style={{ height: "auto" }} />
+      <div className="aspects">
+        {aspects.map((a) => (
+          <span key={a} className="aspect-dot">
+            {a === "landscape" ? "16:9" : a === "portrait" ? "9:16" : "1:1"}
+          </span>
+        ))}
+      </div>
       <button
         className={`fav${props.favorite ? " on" : ""}`}
         onClick={(e) => {
@@ -66,16 +91,18 @@ export function PresetBrowser(props: {
   const setVisualizerId = useProjectStore((s) => s.setVisualizerId);
   const recentPresetIds = useAppStore((s) => s.recentPresetIds);
   const addRecentPreset = useAppStore((s) => s.addRecentPreset);
+  const [aspect, setAspect] = useState<Aspect | "all">("all");
 
   const select = (id: string) => {
     setVisualizerId(id);
     addRecentPreset(id);
   };
 
-  const filtered =
-    props.category === "all"
-      ? searchVisualizers(props.query)
-      : searchVisualizers(props.query).filter((v) => v.category === props.category);
+  const filtered = browseVisualizers({
+    query: props.query,
+    category: props.category,
+    aspect,
+  });
 
   const favoritesList = favorites
     .map((id) => visualizerById(id))
@@ -99,7 +126,7 @@ export function PresetBrowser(props: {
           onChange={(e) => props.setQuery(e.target.value)}
         />
       </div>
-      <div className="row wrap" style={{ marginBottom: 12, gap: 6 }}>
+      <div className="row wrap" style={{ marginBottom: 8, gap: 6 }}>
         <button
           className={`chip${props.category === "all" ? " active" : ""}`}
           onClick={() => props.setCategory("all")}
@@ -116,8 +143,20 @@ export function PresetBrowser(props: {
           </button>
         ))}
       </div>
+      <div className="row wrap" style={{ marginBottom: 12, gap: 6 }}>
+        {ASPECT_FILTERS.map((f) => (
+          <button
+            key={f.value}
+            className={`chip${aspect === f.value ? " active" : ""}`}
+            onClick={() => setAspect(f.value)}
+            title="Filter by composition format"
+          >
+            {f.label}
+          </button>
+        ))}
+      </div>
 
-      {recentList.length > 0 && props.query === "" && props.category === "all" ? (
+      {recentList.length > 0 && props.query === "" && props.category === "all" && aspect === "all" ? (
         <div className="section">
           <div className="section-title">Recently used</div>
           <div className="preset-grid">
@@ -135,7 +174,7 @@ export function PresetBrowser(props: {
         </div>
       ) : null}
 
-      {favoritesList.length > 0 && props.query === "" && props.category === "all" ? (
+      {favoritesList.length > 0 && props.query === "" && props.category === "all" && aspect === "all" ? (
         <div className="section">
           <div className="section-title">Favorites</div>
           <div className="preset-grid">
@@ -173,7 +212,7 @@ export function PresetBrowser(props: {
 
       {filtered.length === 0 ? (
         <div className="muted" style={{ padding: "18px 0" }}>
-          No visualizers match “{props.query}”.
+          No visualizers match these filters.
         </div>
       ) : null}
     </div>

@@ -13,6 +13,7 @@ pub struct AppPaths {
     pub projects: String,
     pub presets: String,
     pub media_cache: String,
+    pub export_cache: String,
     pub logs: String,
 }
 
@@ -20,7 +21,7 @@ pub struct AppState {
     pub paths: AppPaths,
 }
 
-const FOLDERS: [&str; 5] = ["Data", "Projects", "Presets", "MediaCache", "Logs"];
+const FOLDERS: [&str; 6] = ["Data", "Projects", "Presets", "MediaCache", "ExportCache", "Logs"];
 
 fn dir_writable(dir: &Path) -> bool {
     let probe = dir.join(".chankarts-write-test");
@@ -42,6 +43,7 @@ fn make_paths(root: &Path, portable: bool) -> AppPaths {
     let projects = root.join("Projects");
     let presets = root.join("Presets");
     let media_cache = root.join("MediaCache");
+    let export_cache = root.join("ExportCache");
     let logs = root.join("Logs");
     for name in FOLDERS {
         let _ = std::fs::create_dir_all(root.join(name));
@@ -53,6 +55,7 @@ fn make_paths(root: &Path, portable: bool) -> AppPaths {
         projects: projects.to_string_lossy().into_owned(),
         presets: presets.to_string_lossy().into_owned(),
         media_cache: media_cache.to_string_lossy().into_owned(),
+        export_cache: export_cache.to_string_lossy().into_owned(),
         logs: logs.to_string_lossy().into_owned(),
     }
 }

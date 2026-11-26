@@ -12,22 +12,29 @@ TypeScript and Rust.
 
 - **Import virtually any audio file** - MP3, WAV, FLAC, AAC, M4A, OGG/Vorbis,
   AIFF and more (see [AUDIO_FORMAT_SUPPORT.md](AUDIO_FORMAT_SUPPORT.md)).
-- **30 genuinely distinct visualizers** across five families: spectrum,
-  waveform, geometric, particles and cinematic - each with its own algorithm,
-  motion and response behaviour.
+- **66 genuinely distinct visualizers** across seven families: spectrum,
+  waveform, geometric, particles, cinematic, plus dedicated **portrait 9:16**
+  and **square 1:1** compositions - each with its own algorithm, motion and
+  response behaviour, and composition-format support badges.
+- **Album Artwork Composition Studio**: import or extract embedded cover art
+  and combine it with the visualizer using 10 artistic composition styles,
+  blend modes, crop/scale/rotate, masks, glow/shadow/parallax and
+  palette-based theming.
+- **Whole-song video export** (MP4, H.264, AAC, up to Full HD 1080p):
+  landscape, portrait and square presets, three quality profiles, live
+  progress and clean cancellation. See [VIDEO_EXPORT.md](VIDEO_EXPORT.md).
+- **Logo & branding overlay** - an independent layer, consistent in preview
+  and exported video.
 - **Deep customization**: colour modes (solid, gradient, multi-stop, rainbow,
   monochrome, neon palettes), glow, bloom, blur, geometry, particle behaviour,
-  per-band sensitivity, beat response, backgrounds (solid, gradient, image,
-  album artwork) and overlays (title, artist, album, custom text, logo,
-  artwork, watermark).
-- **Lyrics Studio**: a real timeline editor with draggable/resizable blocks,
-  zoom, scrubbing, tap-sync, word-level timing, LRC/SRT import, LRC export and
-  ten presentation styles (karaoke, one-word, scrolling, typewriter, cinematic,
-  kinetic, audio-reactive and more).
-- **Projects** (`.cavproj`) that keep audio references, all visual settings,
-  lyrics, timings and timeline state - with autosave and crash recovery.
-- **Portable mode**: the whole application, projects, presets and caches live
-  beside each other on the drive (see [PORTABILITY.md](PORTABILITY.md)).
+  per-band sensitivity, beat response, backgrounds and overlays.
+- **Lyrics Studio**: timeline editing, word-level timing, tap-sync,
+  LRC/SRT import, ten presentation styles.
+- **Projects** (`.cavproj`) that keep audio references, visual settings,
+  artwork/logo composition, export settings, lyrics and timeline state -
+  with autosave, crash recovery and format migration.
+- **Portable mode**: the application, projects, presets, caches and bundled
+  encoder travel together (see [PORTABILITY.md](PORTABILITY.md)).
 - **Fully offline**: no accounts, no cloud, no telemetry, no network calls.
 
 ## The interface
@@ -35,7 +42,7 @@ TypeScript and Rust.
 | Area | Contents |
 |------|----------|
 | Home | Quick actions, recovery, recent projects |
-| Visualizer Studio | Media library + preset browser / live preview / customization panel |
+| Visualizer Studio | Media/preset panel (collapsible) · large preview with aspect switching, zoom, hide-controls, fullscreen · tabbed inspector (Visualizer / Artwork / Branding) · export dialog |
 | Lyrics Studio | Live combined preview + timeline + lyric editor |
 | My Presets | Saved visualizer presets and colour themes |
 | My Projects | Open, save, collect media, project folder browser |
@@ -50,6 +57,7 @@ and playback speed.
 |-----|--------|
 | `Space` | Play / pause |
 | `T` | Tap-sync current lyric line at playhead |
+| `H` | Hide/show the inspector (bigger preview) |
 | `←` / `→` | Seek 5 s (`Shift` for 1 s) |
 | `Cmd/Ctrl + S` | Save project |
 
@@ -77,7 +85,9 @@ Rust tests: `cd src-tauri && cargo test`.
 | [DEVELOPMENT.md](DEVELOPMENT.md) | Toolchain, workflow, coding conventions |
 | [PORTABILITY.md](PORTABILITY.md) | USB layout, portable mode, fallbacks |
 | [AUDIO_FORMAT_SUPPORT.md](AUDIO_FORMAT_SUPPORT.md) | Format matrix and platform notes |
+| [VIDEO_EXPORT.md](VIDEO_EXPORT.md) | Export formats, quality, architecture, QA |
 | [TESTING.md](TESTING.md) | Automated tests and manual QA checklist |
+| [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) | Bundled component licenses |
 | [CHANGELOG.md](CHANGELOG.md) | Release history |
 
 ## Privacy

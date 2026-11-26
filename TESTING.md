@@ -11,12 +11,12 @@ npm run test:watch # watch mode
 
 | Suite | Coverage |
 |-------|----------|
-| `tests/registry.test.ts` | 30 visualizers registered, unique ids, complete controls, **behavioural distinctness** (stub-2D render fingerprints must differ), determinism |
+| `tests/registry.test.ts` | 66 visualizers registered, unique ids, complete controls, **≥50 presets / ≥8 portrait / ≥8 square designs**, aspect filtering, **behavioural distinctness** (stub-2D render fingerprints must differ), determinism |
 | `tests/lyrics-parse.test.ts` | LRC (basic, multi-timestamp, offset, enhanced word tags), SRT (markup stripping, tolerating bad blocks), plain text, LRC round-trip |
 | `tests/lyrics-timing.test.ts` | line ends, active-line lookup, global offset, word progress, word time distribution, nudges/resize/tap mutations |
 | `tests/lyrics-render.test.ts` | all 10 presentation styles draw text at the right times, global offset, per-line overrides |
 | `tests/settings-analysis.test.ts` | settings merge/sanitize/repair, FFT band mapping, band energies, smoothing, **beat detection on synthetic pulse trains** |
-| `tests/projects.test.ts` | `.cavproj` round trip, damaged-file repair with issue reporting, version handling, app-settings sanitization |
+| `tests/projects.test.ts` | `.cavproj` v2 round trip (composition/artwork/logo/export settings), v1→v2 migration, damaged-file repair with issue reporting, app-settings sanitization |
 
 Renderer tests use a recording stub of `CanvasRenderingContext2D`
 (`tests/helpers/stubContext.ts`) so they run headless in the node
@@ -29,8 +29,21 @@ cd src-tauri && cargo test
 ```
 
 Covers: WAV header correctness, waveform peak computation, atomic text
-writes, base64 IO, timestamp conversion, rolling project backups and
-portable-root layout detection.
+writes, base64 IO, timestamp conversion, rolling project backups,
+portable-root layout detection and **FFmpeg argument construction**
+(x264/CRF/faststart/AAC wiring).
+
+### Export pipeline (end-to-end, automated)
+
+```bash
+CAV_SELFTEST_EXPORT=1 "/path/to/ChankArts Audio Visualizer.app/Contents/MacOS/chankarts-audio-visualizer"
+# then inspect Data/selftest-result.json and ExportCache/selftest.mp4
+```
+
+The self-test renders a real composition (visualizer + artwork) from a
+generated tone, streams frames through raw IPC, encodes with the bundled
+encoder and validates the MP4 with the bundled ffprobe. `status: ok`
+includes the measured duration/streams.
 
 ### Static checks
 
@@ -52,7 +65,10 @@ Audio import & playback
 
 Analysis & visualizers
 - [ ] Visuals react to bass/mid/treble; beats trigger reactive styles
-- [ ] All 30 presets render distinctly and animate
+- [ ] All 66 presets render distinctly and animate (30 original + 20 new +
+      8 portrait + 8 square)
+- [ ] Portrait and square designs look intentionally composed at 9:16 / 1:1
+- [ ] Aspect switching re-frames the preview; aspect badges/filters work
 - [ ] Every slider in the right panel visibly changes the preview
 - [ ] Colour modes (solid/gradient/multi/rainbow/mono/neon) all work
 - [ ] Background image/artwork/vignette/blur work; missing image warns
@@ -60,6 +76,16 @@ Analysis & visualizers
 - [ ] Reset-to-default and Save preset work; saved preset restores state
 - [ ] Favorites, recents, search and category filters work
 - [ ] Fullscreen preview (⛶) works and re-renders at the right size
+- [ ] Collapsible panels, hide-controls (H) and zoom/fit enlarge the preview
+
+Artwork studio
+- [ ] Artwork import (JPG/PNG/WebP) + embedded artwork extraction
+- [ ] All 10 composition styles render and differ clearly
+- [ ] Crop/scale/rotate/position, masks, border/shadow/glow/blur/opacity work
+- [ ] Blend modes change the look; parallax + audio-reactive options work
+- [ ] Palette extraction lists colours; "Use as visualizer colours" themes
+- [ ] Logo: corner placement, size, margins, opacity, shadow/glow
+- [ ] Logo appears identically in preview and exported video
 
 Lyrics Studio
 - [ ] Paste lyrics creates lines; typing edits them
@@ -74,12 +100,26 @@ Lyrics Studio
 
 Projects
 - [ ] Save / Save As / Open / Recent
-- [ ] Reopen restores audio, visualizer, settings, lyrics and timeline
-- [ ] Collect media copies audio into `<name>.assets/` and survives moving
-      the project folder
+- [ ] Reopen restores audio, visualizer, settings, artwork, logo, export
+      settings, lyrics and timeline
+- [ ] v1 projects open with composition defaults (migration)
+- [ ] Collect media copies audio (and artwork/logo) into `<name>.assets/`
+      and survives moving the project folder
 - [ ] Missing audio produces a recoverable warning, not a crash
 - [ ] A damaged .cavproj opens with warnings (repair) or a clear error
 - [ ] Autosave/recovery: force-quit during editing, relaunch offers recovery
+
+Video export
+- [ ] Export a 3-5 minute track at 1080p, 720p and 480p
+- [ ] Landscape, portrait and square exports use correct dimensions
+- [ ] Full audio duration included; no A/V drift after the full duration
+- [ ] No black frames; visualizer + artwork + logo composed as in preview
+- [ ] MP4 plays in QuickTime, VLC, browsers (faststart)
+- [ ] Quality profiles differ in size/quality as documented
+- [ ] Cancel mid-export: process stops, partial file removed, app responsive
+- [ ] Disk-space warning appears when space is low
+- [ ] Encoder missing → actionable error (rename binary to simulate)
+- [ ] Open Output Folder reveals the file
 
 Portability & platform
 - [ ] App runs with networking disabled

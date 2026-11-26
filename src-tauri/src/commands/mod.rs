@@ -1,6 +1,7 @@
 use tauri::State;
 
 use crate::audio::import::{self, ImportedAudio};
+use crate::export::{self, ExportResult, ExportStartConfig, ExportState};
 use crate::filesystem::ops::{self, DirEntryInfo, FileInfo};
 use crate::project;
 use crate::state::{AppPaths, AppState};
@@ -95,4 +96,71 @@ pub fn reveal_in_finder(path: String) -> Result<(), String> {
         .spawn()
         .map_err(|e| format!("cannot reveal file: {e}"))?;
     Ok(())
+}
+
+/* ------------------------------ video export ------------------------------ */
+
+#[tauri::command]
+pub fn export_encoder_info() -> Result<String, String> {
+    export::encoder_info()
+}
+
+#[tauri::command]
+pub fn export_start(state: State<'_, ExportState>, config: ExportStartConfig) -> Result<(), String> {
+    export::start_export(&state, &config)
+}
+
+/// Accepts a raw JPEG frame body (invoke with a Uint8Array argument).
+#[tauri::command]
+pub fn export_write_frame(
+    state: State<'_, ExportState>,
+    request: tauri::ipc::Request,
+) -> Result<u32, String> {
+    match request.body() {
+        tauri::ipc::InvokeBody::Raw(bytes) => export::write_frame(&state, bytes),
+        _ => Err("expected a raw frame payload".to_string()),
+    }
+}
+
+#[tauri::command]
+pub fn export_finish(state: State<'_, ExportState>) -> Result<ExportResult, String> {
+    export::finish_export(&state)
+}
+
+#[tauri::command]
+pub fn export_cancel(state: State<'_, ExportState>) -> Result<(), String> {
+    export::cancel_export(&state)
+}
+
+#[tauri::command]
+pub fn disk_free_bytes(path: String) -> u64 {
+    export::disk_free_bytes(&path)
+}
+
+/// Generate a short sine tone WAV used by the built-in export self-test.
+#[tauri::command]
+pub fn generate_test_tone(path: String, seconds: f64, freq: f64) -> Result<(), String> {
+    let sample_rate = 44100u32;
+    let frames = (sample_rate as f64 * seconds) as usize;
+    let mut samples: Vec<i16> = Vec::with_capacity(frames * 2);
+    for i in 0..frames {
+        let t = i as f64 / sample_rate as f64;
+        let env = if t < 0.02 { t / 0.02 } else { 1.0 };
+        let v = ((t * freq * 2.0 * std::f64::consts::PI).sin() * 0.45 * env) as f64;
+        let s = (v * 32767.0) as i16;
+        samples.push(s);
+        samples.push(s);
+    }
+    let p = std::path::Path::new(&path);
+    if let Some(parent) = p.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    crate::audio::wav::write_wav_i16(p, sample_rate, 2, &samples)
+        .map_err(|e| format!("cannot write test tone: {e}"))
+}
+
+/// True when the app was launched with CAV_SELFTEST_EXPORT=1 (QA harness).
+#[tauri::command]
+pub fn selftest_requested() -> bool {
+    std::env::var("CAV_SELFTEST_EXPORT").map(|v| v == "1").unwrap_or(false)
 }

@@ -6,12 +6,13 @@ The distribution folder is designed to travel on a USB drive:
 
 ```
 ChankArts Audio Visualizer/
-├── Application/     the app (per-platform build lives here)
+├── Application/     the app (per-platform build + bundled encoder live here)
 ├── Data/            settings.json, Autosave/ (recovery snapshots)
 ├── Projects/        .cavproj project files
 ├── Presets/         custom-presets.json (presets, themes, favorites)
 ├── MediaCache/      decode cache (safe to delete)
-├── Logs/            app.log
+├── ExportCache/     export test/temp output (safe to delete)
+├── Logs/            app.log, export-ffmpeg.log
 └── README.txt
 ```
 
@@ -74,6 +75,17 @@ release is unsigned - document this to users honestly.
 
 ## Data preserved when moving the drive
 
-Everything: projects, saved presets, colour themes, favorites, settings,
-autosaves and the decode cache. The first launch on a new computer resolves
-the same portable root because it is located relative to the executable.
+Everything: projects (including artwork/logo references and export
+settings), saved presets, colour themes, favorites, settings, autosaves and
+the decode cache. The first launch on a new computer resolves the same
+portable root because it is located relative to the executable.
+
+## Bundled encoder resolution
+
+The FFmpeg sidecar is packaged with the application (Tauri `externalBin`):
+`ffmpeg-<target-triple>` beside the executable (inside the `.app` bundle on
+macOS, beside the `.exe` on Windows). The exporter also falls back to
+`ffmpeg` beside the executable (portable layout) and finally `PATH`, and
+reports an actionable error if none is found. This works identically in
+portable and installed modes - nothing is written outside the documented
+folders, and export temp data streams through a pipe (no large temp files).

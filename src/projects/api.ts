@@ -138,6 +138,14 @@ export async function askSaveProjectPath(defaultName: string): Promise<string | 
   });
 }
 
+export async function askSaveVideoPath(defaultName: string): Promise<string | null> {
+  return saveDialog({
+    title: "Export video",
+    defaultPath: defaultName.endsWith(".mp4") ? defaultName : `${defaultName}.mp4`,
+    filters: [{ name: "MP4 video", extensions: ["mp4"] }],
+  });
+}
+
 export async function askSaveLyricPath(defaultName: string): Promise<string | null> {
   return saveDialog({
     title: "Export lyrics",

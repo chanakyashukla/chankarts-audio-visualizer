@@ -17,12 +17,14 @@ ChankArts Audio Visualizer/
 ├── Application/                 # development project root
 │   ├── src/                     # React/TypeScript frontend
 │   ├── src-tauri/               # Rust backend
+│   ├── src-tauri/binaries/      # bundled ffmpeg/ffprobe sidecars
 │   ├── tests/                   # vitest suites
-│   └── tools/                   # asset generators (icon)
-├── Data/                        # settings, autosave/recovery
+│   └── tools/                   # asset generators, license texts
+├── Data/                        # settings, autosave/recovery, selftest result
 ├── Projects/                    # .cavproj project files
 ├── Presets/                     # saved presets & colour themes
 ├── MediaCache/                  # decoded WAV cache + cover art
+├── ExportCache/                 # export temp/test output
 └── Logs/                        # app.log diagnostics
 ```
 
@@ -32,8 +34,19 @@ ChankArts Audio Visualizer/
 src/
 ├── app/            AppShell: navigation, shortcuts, drag-drop, autosave
 ├── components/     Stage, Transport, WaveformOverview, Timeline,
-│                   LeftPanel, ControlPanel, LyricsEditor, PresetBrowser
+│                   LeftPanel, ControlPanel, ArtworkPanel, LogoPanel,
+│                   ExportDialog, LyricsEditor, PresetBrowser
 ├── design-system/  styles.css (dark studio theme) + form controls
+├── artwork/
+│   ├── defaults.ts       artwork/logo/export settings + 10 style catalogue
+│   ├── compositions.ts   10 artwork composition styles + logo layer
+│   └── palette.ts        dominant-colour extraction
+├── export/
+│   ├── fft.ts            radix-2 FFT (deterministic export analysis)
+│   ├── wav.ts            WAV reader for the decode cache
+│   ├── analysis.ts       per-video-frame analysis precompute
+│   ├── engine.ts         frame loop, JPEG transport, progress/cancel
+│   └── selftest.ts       automated export QA harness
 ├── audio/
 │   ├── analysis.ts   PURE: bands, energies, BeatDetector, smoothers
 │   └── engine.ts     Web Audio graph + HTMLAudioElement playback
@@ -42,18 +55,13 @@ src/
 │   │   ├── settings.ts    defaults, merge/sanitize, control library
 │   │   ├── helpers.ts     shared drawing utilities
 │   │   ├── fakeFrame.ts   synthetic analysis frames (thumbnails)
-│   │   └── stage.ts       composition pipeline (background → visualizer
-│   │                      → lyrics → overlays, bloom/blur, auto-quality)
-│   ├── presets/      30 visualizers across 5 category modules
-│   └── registry.ts   registry: lookup, categories, search
-├── lyrics/
-│   ├── parse.ts      LRC (enhanced), SRT, plain text, LRC export
-│   ├── timing.ts     active line/word lookup, nudges, distribution
-│   ├── render.ts     10 presentation styles
-│   └── defaults.ts   typography defaults, style catalogue, font list
-├── projects/
-│   ├── api.ts            typed Tauri command + dialog wrappers
-│   └── serialization.ts  .cavproj build/validate/repair
+│   │   └── stage.ts       renderComposition - THE shared renderer
+│   ├── presets/      66 visualizers: spectrum, waveform, geometric,
+│   │                 particles, cinematic, experimental (a/b),
+│   │                 portrait, square
+│   └── registry.ts   registry: lookup, categories, aspect filters
+├── lyrics/         parse, timing, 10 render styles, defaults
+├── projects/       api.ts (Tauri wrappers), serialization (.cavproj v2)
 ├── media/          image cache for background/logo/artwork
 ├── state/          zustand stores: app, player, project
 ├── types/          all shared type definitions
@@ -67,6 +75,8 @@ src-tauri/src/
 ├── lib.rs              builder, state, command registration
 ├── state.rs            AppPaths + portable detection
 ├── commands/mod.rs     thin #[tauri::command] wrappers
+├── export/mod.rs       FFmpeg sidecar: spawn, frame sink, finalize,
+│                       ffprobe validation, cancel/cleanup, disk space
 ├── audio/
 │   ├── import.rs       Symphonia decode → WAV cache, peaks, tags, cover art
 │   └── wav.rs          dependency-free 16-bit WAV writer
@@ -96,18 +106,35 @@ bands, bass/mid/treble/RMS energies, stereo width and a spectral-flux beat
 unit-tested; the engine adds only DOM bindings.
 
 ### Rendering (`visualizers/engine/stage.ts`)
-One rAF loop composes four layers at up to 60 FPS:
+`renderComposition` is the **single shared renderer** for both the live
+preview and video export. One call composes four layers:
 
 1. **Background** - solid, gradient, image (cheap scale-blur), album artwork
    or transparent, with dim + vignette.
-2. **Visualizer** - drawn to an offscreen layer so bloom (lighter upscale) and
+2. **Artwork composition** - the Artwork Studio's 10 styles add `before`
+   (background-like) and `after` (foreground) layers and may clip the
+   visualizer region (split composition).
+3. **Visualizer** - drawn to an offscreen layer so bloom (lighter upscale) and
    blur (offset stacking) work without `ctx.filter` (unavailable in older
    WebViews).
-3. **Lyrics** - `lyrics/render.ts` draws the active style at `frame.time`
-   (playback position, so lyrics stay locked to audio).
-4. **Overlays** - title/artist/album/custom text, logo, artwork, watermark.
+4. **Lyrics + logo + overlays** - lyric styles at `frame.time`, the
+   independent logo layer (drawLogoLayer), then title/artist/album/custom
+   text, artwork, watermark.
 
 Auto-quality degrades render scale when sustained frame times exceed 30 ms.
+
+### Video export pipeline
+1. WAV decode cache (or Web Audio fallback) → PCM.
+2. `export/analysis.ts` precomputes one `AnalysisFrame` per video frame from
+   PCM with the shared pure analyzers - deterministic, no wall clock.
+3. For frame `i` at `t = i/fps`: `renderComposition` at export dimensions →
+   JPEG (quality profile) → raw binary IPC → Rust → FFmpeg stdin
+   (`-f mjpeg -i pipe:0`).
+4. FFmpeg (bundled sidecar) encodes H.264 (libx264, CRF per profile) and muxes
+   AAC audio (`-shortest`, `+faststart`).
+5. `export_finish` waits, validates with the bundled ffprobe (duration,
+   streams, dimensions) and reports; failures and cancellation kill the
+   encoder and delete partial output.
 
 ### Visualizer contract
 ```ts
@@ -133,12 +160,14 @@ repair as an issue; saves are atomic (temp + rename) with a rolling `.bak`.
 
 ## Extension points
 
-- **New visualizer**: implement `Visualizer`, register it.
+- **New visualizer**: implement `Visualizer` (with `aspects` for
+  composition-specific designs), register it.
 - **New lyric style**: add a `LyricStyleId`, a draw function in
   `lyrics/render.ts` and an entry in `LYRIC_STYLES`.
-- **Video export (future)**: `drawStage` is a pure frame compositor - a future
-  exporter can call it in a loop with synthetic `AnalysisFrame`s and encode
-  the result, without touching the engine.
+- **New artwork composition**: add an `ArtworkComposition` in
+  `artwork/compositions.ts` and an entry in `ARTWORK_STYLES`.
+- **New export format**: the frame source is isolated in `export/engine.ts`;
+  a different encoder can consume the same deterministic frame stream.
 
 ## Performance notes
 

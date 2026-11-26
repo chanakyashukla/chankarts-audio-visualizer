@@ -2,10 +2,9 @@
 // ten composition styles.
 
 import React from "react";
-import type { ArtworkSettings, BlendMode } from "../types";
+import type { BlendMode } from "../types";
 import {
   CheckRow,
-  Chips,
   ColorField,
   Section,
   SelectField,
@@ -180,9 +179,4 @@ export function ArtworkPanel(): React.ReactElement {
       </Section>
     </div>
   );
-}
-
-export function artSettingsOf(raw: unknown): ArtworkSettings {
-  void raw;
-  return useProjectStore.getState().composition.artwork;
 }

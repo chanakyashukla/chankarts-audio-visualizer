@@ -36,3 +36,4 @@ symphonia = { version = "0.5.4", default-features = false, features = [
   "vorbis",
   "wav",
 ] }
+fs4 = "0.12"

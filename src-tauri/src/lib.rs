@@ -1,5 +1,6 @@
 pub mod audio;
 pub mod commands;
+pub mod export;
 pub mod filesystem;
 pub mod project;
 pub mod state;
@@ -13,6 +14,7 @@ pub fn run() {
         .manage(state::AppState {
             paths: paths.clone(),
         })
+        .manage(export::ExportState::default())
         .invoke_handler(tauri::generate_handler![
             commands::resolve_paths,
             commands::import_audio,
@@ -29,6 +31,14 @@ pub fn run() {
             commands::append_log,
             commands::reveal_in_finder,
             commands::save_project,
+            commands::export_encoder_info,
+            commands::export_start,
+            commands::export_write_frame,
+            commands::export_finish,
+            commands::export_cancel,
+            commands::disk_free_bytes,
+            commands::generate_test_tone,
+            commands::selftest_requested,
         ])
         .setup(move |_app| {
             filesystem::ops::append_log(&paths, "Application started");

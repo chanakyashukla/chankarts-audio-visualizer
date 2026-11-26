@@ -16,6 +16,8 @@ import { PresetsScreen } from "../screens/PresetsScreen";
 import { ProjectsScreen } from "../screens/ProjectsScreen";
 import { SettingsScreen } from "../screens/SettingsScreen";
 import { setMediaImage } from "../media/images";
+import { selfTestRequested, runExportSelfTest } from "../export/selftest";
+import { appendLog } from "../projects/api";
 
 const NAV: { id: AppView; label: string }[] = [
   { id: "home", label: "Home" },
@@ -39,6 +41,8 @@ export function AppShell(): React.ReactElement {
   const projectPath = useProjectStore((s) => s.projectPath);
   const saveProject = useProjectStore((s) => s.saveProject);
   const [lyricsSelectedId, setLyricsSelectedId] = useState<string | null>(null);
+  const [leftCollapsed, setLeftCollapsed] = useState(false);
+  const [rightCollapsed, setRightCollapsed] = useState(false);
   const appSettingsRef = useRef(useAppStore.getState().appSettings);
 
   /* bootstrap */
@@ -55,6 +59,21 @@ export function AppShell(): React.ReactElement {
         smoothing: settings.smoothing,
         sensitivity: settings.sensitivity,
       });
+
+      // QA harness: run the full export pipeline and record the result.
+      try {
+        const wanted = await selfTestRequested();
+        const paths = useAppStore.getState().paths;
+        if (wanted && paths) {
+          const result = await runExportSelfTest(paths);
+          void appendLog(
+            `Self-test export ${result.status}${result.error ? `: ${result.error}` : ""}`,
+          );
+          window.close();
+        }
+      } catch {
+        /* self-test is best-effort */
+      }
     })();
   }, []);
 
@@ -140,6 +159,9 @@ export function AppShell(): React.ReactElement {
       } else if (e.key.toLowerCase() === "t") {
         e.preventDefault();
         tapSyncAtPlayhead(lyricsSelectedId, setLyricsSelectedId);
+      } else if (e.key.toLowerCase() === "h") {
+        e.preventDefault();
+        setRightCollapsed((c) => !c);
       }
     };
     window.addEventListener("keydown", onKey);
@@ -181,13 +203,20 @@ export function AppShell(): React.ReactElement {
         </div>
       </div>
 
-      <div className="workspace">
+      <div
+        className={`workspace${leftCollapsed ? " compact-left" : ""}${rightCollapsed ? " compact-right" : ""}`}
+      >
         {view === "home" ? (
           <div className="center" style={{ gridColumn: "1 / -1" }}>
             <HomeScreen />
           </div>
         ) : view === "visualizer" ? (
-          <VisualizerStudio />
+          <VisualizerStudio
+            leftCollapsed={leftCollapsed}
+            rightCollapsed={rightCollapsed}
+            setLeftCollapsed={setLeftCollapsed}
+            setRightCollapsed={setRightCollapsed}
+          />
         ) : view === "lyrics" ? (
           <LyricsStudio
             selectedLineId={lyricsSelectedId}

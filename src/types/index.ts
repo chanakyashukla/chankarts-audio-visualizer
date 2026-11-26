@@ -490,6 +490,7 @@ export interface AppPaths {
   projects: string;
   presets: string;
   mediaCache: string;
+  exportCache: string;
   logs: string;
 }
 
