@@ -47,7 +47,7 @@ export function VisualizerStudio(props: {
         <LeftPanel />
       </div>
       <div className="center">
-        <div className="stage-controls">
+        <div className="stage-controls" data-tour="aspect-selector">
           <button
             className="btn small ghost"
             onClick={() => props.setLeftCollapsed(!props.leftCollapsed)}
@@ -105,11 +105,11 @@ export function VisualizerStudio(props: {
           >
             {props.rightCollapsed ? "Show inspector" : "Hide-controls"}
           </button>
-          <button className="btn small primary" onClick={() => setShowExport(true)}>
+          <button className="btn small primary" data-tour="export-video" onClick={() => setShowExport(true)}>
             ⬇ Export video
           </button>
         </div>
-        <div className="stage-wrap">
+        <div className="stage-wrap" data-tour="stage-preview">
           <Stage
             aspect={aspect}
             zoom={zoom}
@@ -139,6 +139,7 @@ export function VisualizerStudio(props: {
                 key={t}
                 className={`chip${tab === t ? " active" : ""}`}
                 onClick={() => setTab(t)}
+                data-tour={`inspector-${t}`}
               >
                 {t === "visualizer" ? "Visualizer" : t === "artwork" ? "Artwork" : t === "branding" ? "Branding" : "Text"}
               </button>

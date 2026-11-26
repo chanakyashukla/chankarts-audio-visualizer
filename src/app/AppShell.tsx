@@ -18,6 +18,11 @@ import { SettingsScreen } from "../screens/SettingsScreen";
 import { setMediaImage } from "../media/images";
 import { selfTestRequested, runExportSelfTest } from "../export/selftest";
 import { applyEntitlements } from "../licensing/entitlements";
+import { OnboardingFlow } from "../onboarding/OnboardingFlow";
+import { GuidedTour } from "../onboarding/GuidedTour";
+import { loadOnboarding, saveOnboarding, replayOnboarding, firstRunPending, type OnboardingState } from "../onboarding/state";
+import { createSampleProject } from "../onboarding/sample";
+import { ensureWorkspaceFolders, workspacePaths } from "../platform/storage";
 import { appendLog } from "../projects/api";
 import { invoke } from "@tauri-apps/api/core";
 
@@ -45,6 +50,8 @@ export function AppShell(): React.ReactElement {
   const [lyricsSelectedId, setLyricsSelectedId] = useState<string | null>(null);
   const [leftCollapsed, setLeftCollapsed] = useState(false);
   const [rightCollapsed, setRightCollapsed] = useState(false);
+  const [onboarding, setOnboarding] = useState<OnboardingState | null>(null);
+  const [tourActive, setTourActive] = useState(false);
   const appSettingsRef = useRef(useAppStore.getState().appSettings);
 
   /* bootstrap */
@@ -52,8 +59,14 @@ export function AppShell(): React.ReactElement {
     const app = useAppStore.getState();
     void (async () => {
       await app.bootstrap();
+      await ensureWorkspaceFolders();
       usePlayerStore.getState().init();
       await useProjectStore.getState().loadPresetLibrary();
+
+      // first-run onboarding state (separate from project data)
+      const paths = await workspacePaths();
+      const ob = await loadOnboarding(paths);
+      setOnboarding(ob);
       const settings = useAppStore.getState().appSettings;
       appSettingsRef.current = settings;
       audioEngine.setConfig({
@@ -93,6 +106,12 @@ export function AppShell(): React.ReactElement {
         /* self-test is best-effort */
       }
     })();
+  }, []);
+
+  useEffect(() => {
+    const startTour = () => setTourActive(true);
+    window.addEventListener("chankarts:start-tour", startTour);
+    return () => window.removeEventListener("chankarts:start-tour", startTour);
   }, []);
 
   /* sync background / logo / artwork images */
@@ -203,6 +222,7 @@ export function AppShell(): React.ReactElement {
             <button
               key={item.id}
               className={view === item.id ? "active" : ""}
+              data-tour={`nav-${item.id}`}
               onClick={() => setView(item.id)}
             >
               {item.label}
@@ -215,7 +235,7 @@ export function AppShell(): React.ReactElement {
           {dirty ? (
             <span className="dirty-dot" title="Unsaved changes" />
           ) : null}
-          <button className="btn small primary" onClick={() => void saveProject()}>
+          <button className="btn small primary" data-tour="save-project" onClick={() => void saveProject()}>
             Save
           </button>
         </div>
@@ -271,6 +291,56 @@ export function AppShell(): React.ReactElement {
           </div>
         ))}
       </div>
+
+      {onboarding && firstRunPending(onboarding) ? (
+        <OnboardingFlow
+          onFinish={async ({ skipped }) => {
+            const paths = await workspacePaths();
+            const next = await saveOnboarding(paths, {
+              completed: !skipped,
+              skipped,
+              completedAt: skipped ? null : new Date().toISOString(),
+            });
+            setOnboarding(next);
+            if (!skipped) setTourActive(true);
+          }}
+          onOpenSample={async () => {
+            try {
+              const paths = await workspacePaths();
+              const samplePath = await createSampleProject();
+              await saveOnboarding(paths, {
+                completed: true,
+                completedAt: new Date().toISOString(),
+                sampleProjectOffered: true,
+              });
+              setOnboarding(await loadOnboarding(paths));
+              await useProjectStore.getState().openProject(samplePath);
+            } catch {
+              useAppStore.getState().toast("warning", "Sample project could not be created - start with a blank project.");
+            }
+          }}
+        />
+      ) : null}
+
+      {tourActive ? (
+        <GuidedTour
+          onDone={async (completed) => {
+            setTourActive(false);
+            const paths = await workspacePaths();
+            setOnboarding(await saveOnboarding(paths, { tourCompleted: completed }));
+          }}
+        />
+      ) : null}
     </div>
   );
+}
+
+/** Replay helpers exposed to the Settings screen. */
+export async function replayWelcome(): Promise<OnboardingState> {
+  const paths = await workspacePaths();
+  return replayOnboarding(paths);
+}
+
+export function startGuidedTour(): void {
+  window.dispatchEvent(new CustomEvent("chankarts:start-tour"));
 }

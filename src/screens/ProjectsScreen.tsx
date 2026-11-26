@@ -132,10 +132,22 @@ export function ProjectsScreen(): React.ReactElement {
 
       <Section title="Projects folder">
         {entries.length === 0 ? (
-          <div className="muted">
-            {app.paths
-              ? `No .cavproj files in ${app.paths.projects} yet.`
-              : "Loading…"}
+          <div className="empty-state">
+            <div className="icon">📁</div>
+            <h3>No projects yet</h3>
+            <p>
+              Your creative workspace is ready. Start a new project and bring
+              your music to life.
+            </p>
+            <button
+              className="btn primary"
+              onClick={() => {
+                project.newProject();
+                app.setView("visualizer");
+              }}
+            >
+              Create New Project
+            </button>
           </div>
         ) : (
           entries.map((entry) => (

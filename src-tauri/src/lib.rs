@@ -38,6 +38,7 @@ pub fn run() {
             commands::export_cancel,
             commands::disk_free_bytes,
             commands::generate_test_tone,
+            commands::generate_sample_audio,
             commands::selftest_requested,
             commands::dev_entitlements,
         ])

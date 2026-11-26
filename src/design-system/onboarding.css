@@ -1,0 +1,348 @@
+/* Onboarding, guided tour, empty states and mobile-responsive rules. */
+
+/* ============================== onboarding ============================== */
+
+.onboarding {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  background: rgba(4, 5, 12, 0.94);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(10px);
+}
+
+.onboarding-card {
+  width: min(920px, calc(100vw - 48px));
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  background: linear-gradient(180deg, var(--surface-1), var(--surface-2));
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 22px 26px;
+  box-shadow: var(--shadow-2);
+}
+
+.onboarding-progress {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.onboarding-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--surface-4);
+  transition: all 0.2s;
+}
+
+.onboarding-dot.active {
+  background: var(--accent);
+  box-shadow: 0 0 8px rgba(0, 229, 255, 0.7);
+  width: 22px;
+  border-radius: 6px;
+}
+
+.onboarding-screen {
+  min-height: 380px;
+  position: relative;
+}
+
+.onboarding-screen h1 {
+  font-size: 26px;
+  margin-bottom: 6px;
+}
+
+.onboarding-wave {
+  position: absolute;
+  inset: -22px -26px auto;
+  width: calc(100% + 52px);
+  height: 220px;
+  opacity: 0.85;
+  mask-image: linear-gradient(180deg, #000 40%, transparent);
+  -webkit-mask-image: linear-gradient(180deg, #000 40%, transparent);
+}
+
+.onboarding-hero {
+  position: relative;
+  text-align: center;
+  padding: 60px 0 10px;
+}
+
+.onboarding-tagline {
+  letter-spacing: 4px;
+  font-size: 11px;
+  color: var(--accent);
+  margin: 14px 0 18px;
+  font-weight: 700;
+}
+
+.onboarding-hero p {
+  color: var(--text-2);
+  line-height: 1.8;
+  font-size: 15px;
+}
+
+.onboarding-hero h2 {
+  margin: 22px 0;
+  font-size: 19px;
+}
+
+.onboarding-made {
+  margin-top: 22px;
+  color: var(--text-3);
+  font-size: 12px;
+}
+
+.onboarding-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.onboarding-area {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  background: var(--surface-2);
+  border: 1px solid var(--border-soft);
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+
+.onboarding-area-icon {
+  font-size: 22px;
+  line-height: 1;
+}
+
+.onboarding-steps {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.onboarding-step {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border-soft);
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 13px;
+}
+
+.onboarding-step span {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: #fff;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.onboarding-note {
+  margin-top: 16px;
+  padding: 12px 16px;
+  border-left: 3px solid var(--accent);
+  background: rgba(0, 229, 255, 0.07);
+  border-radius: 8px;
+  color: var(--text-2);
+  font-size: 12.5px;
+}
+
+.onboarding-thumbs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.onboarding-thumb-card {
+  background: var(--surface-2);
+  border: 1px solid var(--border-soft);
+  border-radius: 12px;
+  overflow: hidden;
+  padding-bottom: 10px;
+}
+
+.onboarding-thumb-card b {
+  display: block;
+  padding: 8px 12px 2px;
+  font-size: 12px;
+}
+
+.onboarding-thumb-card .muted {
+  padding: 0 12px;
+  font-size: 10.5px;
+}
+
+.onboarding-thumb {
+  width: 100%;
+  height: auto;
+  display: block;
+  background: #05060c;
+}
+
+.onboarding-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 22px;
+  justify-content: flex-end;
+}
+
+/* ================================ tour ================================ */
+
+.tour-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 96;
+  background: rgba(3, 4, 10, 0.62);
+}
+
+.tour-spotlight {
+  position: fixed;
+  border-radius: 10px;
+  box-shadow: 0 0 0 9999px rgba(3, 4, 10, 0.62), 0 0 22px rgba(0, 229, 255, 0.55);
+  border: 1.5px solid var(--accent);
+  pointer-events: none;
+  transition: all 0.25s ease-out;
+}
+
+.tour-tooltip {
+  position: fixed;
+  width: 320px;
+  background: var(--surface-3);
+  border: 1px solid var(--accent-2);
+  border-radius: 12px;
+  padding: 14px 16px;
+  box-shadow: var(--shadow-2);
+  transition: all 0.25s ease-out;
+}
+
+.tour-tooltip h3 {
+  font-size: 14px;
+  margin-bottom: 4px;
+}
+
+.tour-tooltip p {
+  color: var(--text-2);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.tour-step-count {
+  font-size: 10px;
+  letter-spacing: 1.4px;
+  color: var(--accent);
+  margin-bottom: 6px;
+  font-weight: 700;
+}
+
+/* ============================= empty states ============================ */
+
+.empty-state {
+  text-align: center;
+  padding: 44px 20px;
+  border: 1.5px dashed var(--border);
+  border-radius: var(--radius-l);
+  background: var(--surface-1);
+}
+
+.empty-state .icon {
+  font-size: 34px;
+  margin-bottom: 10px;
+}
+
+.empty-state h3 {
+  font-size: 15px;
+  margin-bottom: 6px;
+}
+
+.empty-state p {
+  color: var(--text-3);
+  font-size: 12px;
+  max-width: 380px;
+  margin: 0 auto 16px;
+  line-height: 1.6;
+}
+
+/* =========================== mobile responsive ========================= */
+
+@media (max-width: 760px) {
+  .shell {
+    grid-template-rows: 48px 1fr auto;
+  }
+
+  .topbar {
+    gap: 10px;
+    padding: 0 12px;
+  }
+
+  .topbar .brand .tagline,
+  .topbar .meta {
+    display: none;
+  }
+
+  .nav {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .nav button {
+    padding: 8px 10px;
+    font-size: 11.5px;
+    white-space: nowrap;
+  }
+
+  .workspace,
+  .workspace.compact-left,
+  .workspace.compact-right,
+  .workspace.compact-left.compact-right {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr auto;
+    overflow-y: auto;
+  }
+
+  .panel,
+  .panel.right {
+    border: none;
+    border-top: 1px solid var(--border-soft);
+    max-height: 46vh;
+  }
+
+  .stage-controls {
+    padding: 8px 10px 0;
+  }
+
+  .stage-wrap {
+    padding: 8px;
+    min-height: 42vh;
+  }
+
+  .onboarding-grid,
+  .onboarding-steps,
+  .onboarding-thumbs,
+  .export-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .modal {
+    width: calc(100vw - 20px);
+    padding: 16px;
+  }
+
+  .tour-tooltip {
+    width: min(300px, calc(100vw - 24px));
+  }
+}

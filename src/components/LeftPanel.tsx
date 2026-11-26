@@ -26,9 +26,9 @@ export function LeftPanel(): React.ReactElement {
 
   return (
     <div className="panel">
-      <div className="panel-header">
+      <div className="panel-header" data-tour="media-library">
         <div className="panel-title">Media library</div>
-        <button className="btn small primary" onClick={() => void onImport()}>
+        <button className="btn small primary" data-tour="import-audio" onClick={() => void onImport()}>
           + Import
         </button>
       </div>
@@ -58,7 +58,17 @@ export function LeftPanel(): React.ReactElement {
       </div>
       <div style={{ padding: "0 14px 8px", maxHeight: 172, overflowY: "auto" }} className="scroll-thin">
         {library.length === 0 ? (
-          <div className="muted">No audio imported yet. Import a track to begin.</div>
+          <div className="empty-state" style={{ padding: "18px 12px" }}>
+            <div className="icon" style={{ fontSize: 22 }}>🎵</div>
+            <h3>No audio imported yet</h3>
+            <p>
+              Import an MP3, WAV or another supported audio format to get
+              started.
+            </p>
+            <button className="btn small primary" onClick={() => void onImport()}>
+              Import Audio
+            </button>
+          </div>
         ) : (
           library.map((item) => (
             <div
@@ -105,7 +115,7 @@ export function LeftPanel(): React.ReactElement {
         <div className="panel-title">Visualizer presets</div>
         <span className="muted">{allVisualizers().length} styles</span>
       </div>
-      <div className="panel-body">
+      <div className="panel-body" data-tour="preset-browser">
         <PresetBrowser query={query} setQuery={setQuery} category={category} setCategory={setCategory} />
       </div>
     </div>

@@ -1,0 +1,149 @@
+# CI: cross-platform build matrix for ChankArts Audio Visualizer
+#
+# Each job runs on its native platform. Signing credentials must live in the
+# repository's encrypted secrets - never in the repository itself.
+# Jobs report honestly: no job claims success for an untested platform.
+
+name: build
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+jobs:
+  checks:
+    name: Quality gates (any platform)
+    runs-on: macos-13
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo test --manifest-path src-tauri/Cargo.toml
+
+  macos-universal:
+    name: macOS Universal (x86_64 + arm64)
+    runs-on: macos-13
+    needs: checks
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - run: npm ci
+      - run: npx tauri build --target universal-apple-darwin
+        env:
+          # Optional Developer ID signing (set in repository secrets):
+          # APPLE_SIGNING_IDENTITY / APPLE_CERTIFICATE / APPLE_CERTIFICATE_PASSWORD
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+      - name: Verify universal binary
+        run: |
+          BIN="src-tauri/target/release/bundle/macos/ChankArts Audio Visualizer.app/Contents/MacOS/chankarts-audio-visualizer"
+          lipo -info "$BIN" | grep -q "x86_64 arm64"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macOS-Universal
+          path: |
+            src-tauri/target/release/bundle/dmg/*.dmg
+            src-tauri/target/release/bundle/macos/*.app
+
+  windows-x64:
+    name: Windows x64 (NSIS + MSI)
+    runs-on: windows-latest
+    needs: checks
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Add bundled encoder (Windows x64)
+        shell: bash
+        run: |
+          # Place a GPL-compliant static ffmpeg.exe as
+          # src-tauri/binaries/ffmpeg-x86_64-pc-windows-msvc.exe
+          test -f src-tauri/binaries/ffmpeg-x86_64-pc-windows-msvc.exe
+      - run: npm ci
+      - run: npx tauri build --target x86_64-pc-windows-msvc --bundles nsis,msi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Windows-x64
+          path: |
+            src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/*.exe
+            src-tauri/target/x86_64-pc-windows-msvc/release/bundle/msi/*.msi
+
+  android:
+    name: Android (APK + AAB)
+    runs-on: ubuntu-latest
+    needs: checks
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,x86_64-linux-android,armv7-linux-androideabi
+      - uses: android-actions/setup-android@v3
+      - run: sdkmanager "ndk;26.1.10909125" "build-tools;34.0.0"
+      - run: npm ci
+      - run: npx tauri android init
+      - run: npx tauri android build --target aarch64 --debug
+      - run: npx tauri android build --target aarch64 --release
+        env:
+          # Release keystore must come from secrets for store builds:
+          # ANDROID_KEYSTORE / ANDROID_KEYSTORE_PASSWORD / ANDROID_KEY_PASSWORD
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Android
+          path: |
+            src-tauri/gen/android/app/build/outputs/apk/**/*.apk
+            src-tauri/gen/android/app/build/outputs/bundle/**/*.aab
+
+  ios:
+    name: iOS (IPA) - requires Apple credentials
+    runs-on: macos-13
+    needs: checks
+    if: ${{ secrets.APPLE_DEVELOPMENT_TEAM != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+      - run: npm ci
+      - run: npx tauri ios init
+      - run: npx tauri ios build
+        env:
+          APPLE_DEVELOPMENT_TEAM: ${{ secrets.APPLE_DEVELOPMENT_TEAM }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iOS
+          path: src-tauri/gen/apple/build/**/*.ipa
+
+  package:
+    name: Factory-sealed release package + audit
+    runs-on: ubuntu-latest
+    needs: [macos-universal, windows-x64, android]
+    if: always()
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+      - run: python3 tools/package_release.py --out "ChankArts Audio Visualizer v0.4.0"
+        # The audit exits non-zero if any developer data leaks into the package.

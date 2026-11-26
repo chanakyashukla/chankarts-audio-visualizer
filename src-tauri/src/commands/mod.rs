@@ -159,6 +159,52 @@ pub fn generate_test_tone(path: String, seconds: f64, freq: f64) -> Result<(), S
         .map_err(|e| format!("cannot write test tone: {e}"))
 }
 
+/// Generate the original "ChankArts Showcase" demo audio: a synthesized
+/// chord-pad loop (original composition, safe to redistribute).
+#[tauri::command]
+pub fn generate_sample_audio(path: String) -> Result<(), String> {
+    let sample_rate = 44100u32;
+    let seconds = 24.0f64;
+    let frames = (sample_rate as f64 * seconds) as usize;
+    // Four warm major-seventh chords, six seconds each.
+    let chords: [[f64; 4]; 4] = [
+        [220.0, 277.18, 329.63, 440.0],   // A3 C#4 E4 A4
+        [174.61, 220.0, 261.63, 349.23],  // F3 A3 C4 F4
+        [196.0, 246.94, 293.66, 392.0],   // G3 B3 D4 G4
+        [164.81, 207.65, 246.94, 329.63], // E3 G#3 B3 E4
+    ];
+    let mut samples: Vec<i16> = Vec::with_capacity(frames * 2);
+    for i in 0..frames {
+        let t = i as f64 / sample_rate as f64;
+        let chord = chords[(t / 6.0) as usize % 4];
+        let ct = t % 6.0;
+        // soft attack/release envelope per chord
+        let env = if ct < 0.6 {
+            ct / 0.6
+        } else if ct > 5.2 {
+            (6.0 - ct) / 0.8
+        } else {
+            1.0
+        };
+        let mut v = 0.0;
+        for (n, f) in chord.iter().enumerate() {
+            let wobble = 1.0 + 0.002 * (t * (0.3 + n as f64 * 0.1)).sin();
+            v += (t * f * wobble * 2.0 * std::f64::consts::PI).sin() * (0.16 / (1 + n as f64 * 0.25));
+        }
+        // gentle shimmer
+        v += (t * chord[3] * 4.0 * std::f64::consts::PI).sin() * 0.012;
+        let s = (v * env * 32767.0) as i16;
+        samples.push(s);
+        samples.push(s);
+    }
+    let p = std::path::Path::new(&path);
+    if let Some(parent) = p.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    crate::audio::wav::write_wav_i16(p, sample_rate, 2, &samples)
+        .map_err(|e| format!("cannot write sample audio: {e}"))
+}
+
 /// True when the app was launched with CAV_SELFTEST_EXPORT=1 (QA harness).
 #[tauri::command]
 pub fn selftest_requested() -> bool {

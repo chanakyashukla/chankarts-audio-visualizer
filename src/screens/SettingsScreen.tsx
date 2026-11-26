@@ -12,6 +12,8 @@ import {
 } from "../design-system/controls";
 import { confirmAction, createDirAll, deletePath, listDir, revealInFinder } from "../projects/api";
 import { entitlementsSummary } from "../licensing/entitlements";
+import { platformLabel } from "../platform/capabilities";
+import { replayWelcome, startGuidedTour } from "../app/AppShell";
 import type { AppSettings } from "../types";
 
 export function SettingsScreen(): React.ReactElement {
@@ -195,6 +197,29 @@ export function SettingsScreen(): React.ReactElement {
         </div>
       </Section>
 
+      <Section title="Help & getting started">
+        <div className="row wrap">
+          <button
+            className="btn small"
+            onClick={async () => {
+              await replayWelcome();
+              app.toast("success", "Welcome experience will show on next launch");
+            }}
+          >
+            Replay welcome experience
+          </button>
+          <button
+            className="btn small ghost"
+            onClick={() => startGuidedTour()}
+          >
+            Replay guided tour
+          </button>
+        </div>
+        <div className="hint">
+          Replaying never touches your projects or preferences.
+        </div>
+      </Section>
+
       <Section title="About">
         <div style={{ marginBottom: 12 }}>
           <div style={{ fontSize: 16, fontWeight: 800 }}>ChankArts Audio Visualizer</div>
@@ -223,6 +248,10 @@ export function SettingsScreen(): React.ReactElement {
             <tr>
               <td>Edition</td>
               <td>{entitlementsSummary()}</td>
+            </tr>
+            <tr>
+              <td>Platform</td>
+              <td>{platformLabel()}</td>
             </tr>
             <tr>
               <td>Network use</td>

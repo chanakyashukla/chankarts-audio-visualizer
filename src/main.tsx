@@ -3,6 +3,7 @@ import ReactDOM from "react-dom/client";
 import { App } from "./App";
 import { appendLog } from "./projects/api";
 import "./design-system/styles.css";
+import "./design-system/onboarding.css";
 
 // Breadcrumb for QA diagnostics (also proves the frontend executed).
 void appendLog("[boot] frontend loaded");

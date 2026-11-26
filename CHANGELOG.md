@@ -2,6 +2,42 @@
 
 All notable changes to ChankArts Audio Visualizer.
 
+## [0.4.0] - 2026-11-26
+
+### Added
+- **Cross-platform foundation**: platform abstraction layer
+  (`src/platform/` - capabilities, storage, media picker, export backend,
+  sharing) with honest per-platform capability reporting (PLATFORMS.md).
+- **Universal macOS build** (x86_64 + arm64 in one .app) with merged encoder
+  sidecars for both architectures.
+- **Windows / iOS / Android build automation** (`.github/workflows/build.yml`)
+  with native runners, signing via repository secrets, and an automated
+  factory-sealed packaging audit step.
+- **Mobile-ready interface**: responsive layout for phones/tablets (single
+  column workspace, scrollable nav, full-width panels and dialogs) while the
+  desktop studio layout is preserved.
+- **First-run unboxing experience**: 5-screen animated welcome, interactive
+  studio map, workflow walkthrough, visualizer showcase and export
+  introduction - with Skip/Back/Continue, completion state stored separately
+  from project data, and replay from Settings.
+- **Interactive guided tour** with real-UI spotlights over navigation,
+  import, presets, preview, aspect selector, artwork/text/branding tabs,
+  export, lyrics, projects and settings (skip/back/exit/replay).
+- **ChankArts Showcase sample project** - fully generated original content
+  (synthesized chord-pad audio + generated artwork), optional, deletable,
+  never the default project.
+- **Customer-first empty states** for Projects, Media Library and Presets.
+- **Factory-sealed release packaging** (`tools/package_release.py`): strict
+  allowlist staging into `ChankArts Audio Visualizer v0.4.0/`, checksums, and
+  an audit that fails the release on any leaked project, media, logs, dev
+  entitlement override or developer-machine path.
+
+### Changed
+- About screen shows the running platform; user documentation split from
+  developer documentation (USER_GUIDE.md added).
+- Rust tooling note: distribution targets installed for
+  `aarch64-apple-darwin`, `aarch64-linux-android`, `x86_64-linux-android`.
+
 ## [0.3.0] - 2026-11-26
 
 ### Added
