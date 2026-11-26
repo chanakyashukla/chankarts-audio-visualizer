@@ -12,8 +12,13 @@ import { readFileB64, toAssetUrl } from "../projects/api";
 /** Load file bytes via the asset protocol (fast), falling back to b64 IPC. */
 async function loadFileBytes(path: string): Promise<ArrayBuffer> {
   try {
-    const resp = await fetch(toAssetUrl(path));
-    if (resp.ok) return await resp.arrayBuffer();
+    const fetchPromise = fetch(toAssetUrl(path)).then((resp) =>
+      resp.ok ? resp.arrayBuffer() : Promise.reject(new Error("asset fetch failed")),
+    );
+    const timeout = new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error("asset fetch timeout")), 4000),
+    );
+    return await Promise.race([fetchPromise, timeout]);
   } catch {
     /* fall back below */
   }

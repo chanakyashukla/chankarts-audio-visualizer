@@ -5,12 +5,11 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { AppPaths } from "../types";
 import { runExport, type ExportResult } from "./engine";
-import { renderComposition } from "../visualizers/engine/stage";
 import { visualizerById } from "../visualizers/registry";
 import { mergeSettings } from "../visualizers/engine/settings";
 import { DEFAULT_ARTWORK, DEFAULT_LOGO, DEFAULT_EXPORT } from "../artwork/defaults";
 import { drawLyrics } from "../lyrics/render";
-import { writeTextFile, joinPath } from "../projects/api";
+import { writeTextFile, joinPath, appendLog } from "../projects/api";
 
 export interface SelfTestResult {
   status: "ok" | "failed";
@@ -27,9 +26,18 @@ export function selfTestRequested(): Promise<boolean> {
 export async function runExportSelfTest(paths: AppPaths): Promise<SelfTestResult> {
   const tonePath = joinPath(paths.exportCache, "selftest-tone.wav");
   const videoPath = joinPath(paths.exportCache, "selftest.mp4");
+  const log = (m: string) => void appendLog(`[selftest] ${m}`);
   try {
+    await writeTextFile(
+      joinPath(paths.data, "selftest-result.json"),
+      JSON.stringify({ status: "running", at: new Date().toISOString() }, null, 2),
+    );
+    log("generating test tone");
     await invoke("generate_test_tone", { path: tonePath, seconds: 6, freq: 220 });
+    log("querying encoder");
     const encoder = await invoke<string>("export_encoder_info");
+    log(`encoder: ${encoder}`);
+    log("starting export");
 
     const vis = visualizerById("classic-spectrum-bars");
     const result = await runExport(
@@ -55,10 +63,13 @@ export async function runExportSelfTest(paths: AppPaths): Promise<SelfTestResult
         media: { background: null, logo: null, artwork: null },
       },
       { background: null, logo: null, artwork: null },
-      () => undefined,
+      (p) => {
+        if (p.framesDone % 50 === 0) log(p.message);
+      },
       () => false,
     );
     void DEFAULT_EXPORT;
+    log(`done: ${result.framesWritten} frames, ${result.durationSeconds.toFixed(2)}s`);
 
     const payload: SelfTestResult = {
       status: "ok",
@@ -78,5 +89,3 @@ export async function runExportSelfTest(paths: AppPaths): Promise<SelfTestResult
     return payload;
   }
 }
-
-export { renderComposition };

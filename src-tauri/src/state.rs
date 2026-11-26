@@ -77,7 +77,8 @@ pub fn resolve_paths() -> AppPaths {
     if let Ok(exe) = std::env::current_exe() {
         if let Some(exe_dir) = exe.parent() {
             let mut dir = exe_dir.to_path_buf();
-            for _ in 0..8 {
+            // Deep paths (app bundles in build trees) need plenty of levels.
+            for _ in 0..16 {
                 if looks_like_portable_root(&dir) && dir_writable(&dir) {
                     return make_paths(&dir, true);
                 }
