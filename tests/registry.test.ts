@@ -7,11 +7,12 @@ import {
   allVisualizers,
   browseVisualizers,
   defaultVisualizer,
+  registryStats,
   searchVisualizers,
   supportsAspect,
   visualizerAspects,
   visualizerById,
-  visualizersByCategory,
+  visualizerTier,
 } from "../src/visualizers/registry";
 import { CONTROL_LIBRARY, mergeSettings, controlsFor } from "../src/visualizers/engine/settings";
 import { createFakeFrame } from "../src/visualizers/engine/fakeFrame";
@@ -38,9 +39,20 @@ describe("visualizer registry", () => {
     expect(ids.size).toBe(all.length);
   });
 
+  it("classifies exactly 10 premium and the rest standard", () => {
+    const stats = registryStats();
+    expect(stats.total).toBe(allVisualizers().length);
+    expect(stats.premium).toBe(10);
+    expect(stats.standard).toBe(stats.total - stats.premium);
+    for (const v of allVisualizers()) {
+      expect(visualizerTier(v) === "premium" || visualizerTier(v) === "standard").toBe(true);
+    }
+  });
+
   it("covers every category with at least 6 presets", () => {
+    const stats = registryStats();
     for (const category of CATEGORIES) {
-      expect(visualizersByCategory(category).length).toBeGreaterThanOrEqual(6);
+      expect(stats.byCategory[category], category).toBeGreaterThanOrEqual(6);
     }
   });
 

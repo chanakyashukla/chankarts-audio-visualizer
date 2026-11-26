@@ -258,6 +258,7 @@ const verticalTunnel: Visualizer = {
 const floatingArtPortrait: Visualizer = {
   id: "portrait-floating-art",
   name: "Floating Artwork Portrait",
+  tier: "premium",
   category: "Portrait & Vertical",
   description:
     "The album cover floats centre-frame with reactive light beams above and particles below.",

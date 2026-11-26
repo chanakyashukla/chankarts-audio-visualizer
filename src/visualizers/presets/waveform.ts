@@ -52,7 +52,7 @@ function polyline(
 const classicWaveform: Visualizer = {
   id: "classic-waveform",
   name: "Classic Waveform",
-  category: "Waveform & Oscilloscope",
+  category: "Waveform",
   description:
     "A clean oscilloscope trace across the canvas with a soft glow trail and centre reference line.",
   controls: [...COLOR_CONTROLS, ...APPEARANCE, ...ANIMATION],
@@ -106,7 +106,7 @@ const classicWaveform: Visualizer = {
 const dualStereoWaveform: Visualizer = {
   id: "dual-stereo-waveform",
   name: "Dual Stereo Waveform",
-  category: "Waveform & Oscilloscope",
+  category: "Waveform",
   description:
     "Left and right channels drawn as separate mirrored traces - stereo width becomes visible shape.",
   controls: [...COLOR_CONTROLS, ...APPEARANCE, ...ANIMATION],
@@ -162,7 +162,7 @@ const dualStereoWaveform: Visualizer = {
 const neonOscilloscope: Visualizer = {
   id: "neon-oscilloscope",
   name: "Neon Oscilloscope",
-  category: "Waveform & Oscilloscope",
+  category: "Waveform",
   description:
     "A glowing X-Y oscilloscope: the waveform plotted against a phase-shifted copy of itself.",
   controls: [...COLOR_CONTROLS, ...APPEARANCE, ...ANIMATION],
@@ -221,7 +221,7 @@ const neonOscilloscope: Visualizer = {
 const ribbonWaveform: Visualizer = {
   id: "ribbon-waveform",
   name: "Ribbon Waveform",
-  category: "Waveform & Oscilloscope",
+  category: "Waveform",
   description:
     "The waveform becomes a twisting ribbon: two phase-shifted edges filled with a translucent gradient.",
   controls: [...COLOR_CONTROLS, ...APPEARANCE, ...ANIMATION],
@@ -282,7 +282,7 @@ const ribbonWaveform: Visualizer = {
 const frequencyFlowLines: Visualizer = {
   id: "frequency-flow-lines",
   name: "Frequency Flow Lines",
-  category: "Waveform & Oscilloscope",
+  category: "Waveform",
   description:
     "Layered horizontal stream lines displaced by the spectrum create a flowing contour of the sound.",
   controls: [...COLOR_CONTROLS, ...APPEARANCE, ...ANIMATION],
@@ -339,7 +339,7 @@ interface TunnelState {
 const waveformTunnel: Visualizer = {
   id: "symmetrical-waveform-tunnel",
   name: "Symmetrical Waveform Tunnel",
-  category: "Waveform & Oscilloscope",
+  category: "Waveform",
   description:
     "Nested waveform rings recede into a tunnel, each ring scaled by the sound as it flies past.",
   controls: [...COLOR_CONTROLS, ...APPEARANCE, ...ANIMATION],

@@ -52,7 +52,8 @@ interface LiquidSimState {
 const liquidSim: Visualizer = {
   id: "liquid-particle-sim",
   name: "Liquid Particle Sim",
-  category: "Particles & Atmosphere",
+  tier: "premium",
+  category: "Particles",
   description:
     "Particles flow through a swirling field and link into fluid strands near each other.",
   aspects: ["landscape", "portrait", "square"],
@@ -139,7 +140,7 @@ const liquidSim: Visualizer = {
 const fluidSurface: Visualizer = {
   id: "fluid-surface-reactive",
   name: "Reactive Fluid Surface",
-  category: "Particles & Atmosphere",
+  category: "Ambient & Atmospheric",
   description:
     "Layered oil-slick surfaces slide over each other with glossy highlights and swells.",
   aspects: ["landscape", "portrait", "square"],
@@ -209,7 +210,7 @@ const fluidSurface: Visualizer = {
 const ribbonCascade: Visualizer = {
   id: "cascading-ribbons",
   name: "Cascading Ribbons",
-  category: "Particles & Atmosphere",
+  category: "Particles",
   description:
     "Silk ribbons fall and sway like slow rain, thickening with the bass.",
   aspects: ["landscape", "portrait", "square"],
@@ -275,7 +276,7 @@ interface ConstellationState {
 const constellation: Visualizer = {
   id: "energy-constellation",
   name: "Energy Constellation",
-  category: "Particles & Atmosphere",
+  category: "Ambient & Atmospheric",
   description:
     "Stars link into constellations that pulse with the music's total energy.",
   aspects: ["landscape", "portrait", "square"],
@@ -345,7 +346,7 @@ const constellation: Visualizer = {
 const pulseField: Visualizer = {
   id: "cinematic-pulse-field",
   name: "Cinematic Pulse Field",
-  category: "Cinematic & Creative",
+  category: "Cinematic",
   description:
     "Elliptical shockwaves roll across a dark plain toward the camera on every beat.",
   aspects: ["landscape", "portrait", "square"],
@@ -418,7 +419,7 @@ interface ScreenState {
 const installationScreens: Visualizer = {
   id: "digital-installation-screens",
   name: "Digital Installation",
-  category: "Cinematic & Creative",
+  category: "Experimental",
   description:
     "Floating screens display fragments of the signal - a gallery built from the music.",
   aspects: ["landscape", "portrait", "square"],
@@ -505,7 +506,7 @@ const installationScreens: Visualizer = {
 const waveformWeave: Visualizer = {
   id: "advanced-waveform-weave",
   name: "Waveform Weave",
-  category: "Waveform & Oscilloscope",
+  category: "Waveform",
   description:
     "Phase-shifted waveform traces weave together into a shimmering moiré fabric.",
   aspects: ["landscape", "portrait", "square"],
@@ -553,7 +554,7 @@ const waveformWeave: Visualizer = {
 const waveformCurtain: Visualizer = {
   id: "waveform-curtain",
   name: "Waveform Curtain",
-  category: "Waveform & Oscilloscope",
+  category: "Waveform",
   description:
     "Vertical waveform strips flow downward like a silk curtain in the wind.",
   aspects: ["landscape", "portrait", "square"],
@@ -602,7 +603,7 @@ const waveformCurtain: Visualizer = {
 const waveformOrbit: Visualizer = {
   id: "circular-waveform-orbit",
   name: "Circular Waveform Orbit",
-  category: "Waveform & Oscilloscope",
+  category: "Waveform",
   description:
     "The waveform wrapped into rotating petals - an oscilloscope rose in bloom.",
   aspects: ["landscape", "portrait", "square"],
@@ -661,7 +662,8 @@ const waveformOrbit: Visualizer = {
 const mirrorLake: Visualizer = {
   id: "spectrum-mirror-lake",
   name: "Spectrum Mirror Lake",
-  category: "Cinematic & Creative",
+  tier: "premium",
+  category: "Cinematic",
   description:
     "A skyline of spectrum bars stands over rippling water that mirrors everything.",
   aspects: ["landscape", "portrait", "square"],

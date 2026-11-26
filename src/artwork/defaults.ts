@@ -6,6 +6,7 @@ import type {
   ExportSettings,
   LogoSettings,
 } from "../types";
+import { defaultTextElement, sanitizeTextComposition } from "../typography/defaults";
 
 export const DEFAULT_ARTWORK: ArtworkSettings = {
   enabled: false,
@@ -61,6 +62,10 @@ export const DEFAULT_COMPOSITION: Composition = {
   aspect: "landscape",
   artwork: { ...DEFAULT_ARTWORK },
   logo: { ...DEFAULT_LOGO },
+  text: {
+    title: { ...defaultTextElement("title"), layouts: JSON.parse(JSON.stringify(defaultTextElement("title").layouts)) },
+    artist: { ...defaultTextElement("artist"), layouts: JSON.parse(JSON.stringify(defaultTextElement("artist").layouts)) },
+  },
   export: { ...DEFAULT_EXPORT },
 };
 
@@ -238,6 +243,7 @@ export function sanitizeComposition(raw: unknown): Composition {
       : "landscape",
     artwork: sanitizeArtwork(o.artwork),
     logo: sanitizeLogo(o.logo),
+    text: sanitizeTextComposition(o.text),
     export: sanitizeExportSettings(o.export),
   };
 }

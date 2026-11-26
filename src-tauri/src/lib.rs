@@ -39,6 +39,7 @@ pub fn run() {
             commands::disk_free_bytes,
             commands::generate_test_tone,
             commands::selftest_requested,
+            commands::dev_entitlements,
         ])
         .setup(move |_app| {
             filesystem::ops::append_log(&paths, "Application started");

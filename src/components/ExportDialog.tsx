@@ -13,9 +13,12 @@ import {
   runExport,
   type ExportProgress,
 } from "../export/engine";
+import { setExportActive } from "../export/runtime";
+import { audioEngine } from "../audio/engine";
 import { askSaveVideoPath, fileNameOf, parentDir, revealInFinder } from "../projects/api";
 import { formatTime } from "../utils/format";
-import { visualizerById } from "../visualizers/registry";
+import { visualizerById, isPremiumVisualizer } from "../visualizers/registry";
+import { hasEntitlement } from "../licensing/entitlements";
 import { drawLyrics } from "../lyrics/render";
 import { getMedia } from "../media/images";
 
@@ -57,16 +60,21 @@ export function ExportDialog(props: { onClose: () => void }): React.ReactElement
 
   const exp = project.composition.export;
   const aspect = project.composition.aspect;
+  const selectedVis = visualizerById(project.visualizerId);
+  const premiumLocked = selectedVis ? isPremiumVisualizer(selectedVis) && !hasEntitlement("premiumVisualizers") : false;
   const [progress, setProgress] = useState<ExportProgress | null>(null);
   const [running, setRunning] = useState(false);
   const [cancelled, setCancelled] = useState(false);
   const [resultPath, setResultPath] = useState<string | null>(null);
-  const [encoder, setEncoder] = useState<string>("checking…");
+  const [encoderReady, setEncoderReady] = useState<boolean | null>(null);
   const [freeSpace, setFreeSpace] = useState<number>(0);
   const cancelledRef = React.useRef(false);
 
   useEffect(() => {
-    void encoderInfo().then(setEncoder, (e) => setEncoder(`unavailable: ${String(e)}`));
+    void encoderInfo().then(
+      () => setEncoderReady(true),
+      () => setEncoderReady(false),
+    );
     const dir = exp.outputDirectory ?? paths?.projects ?? null;
     if (dir) void diskFreeBytes(dir).then(setFreeSpace, () => setFreeSpace(0));
   }, []);
@@ -96,6 +104,9 @@ export function ExportDialog(props: { onClose: () => void }): React.ReactElement
     setCancelled(false);
     setResultPath(null);
     setProgress({ phase: "preparing", framesDone: 0, framesTotal: 0, percent: 0, message: "Preparing…" });
+    // Export priority: stop playback and stand the preview pipeline down.
+    audioEngine.pause();
+    setExportActive(true);
     try {
       const vis = visualizerById(project.visualizerId);
       const result = await runExport(
@@ -116,6 +127,7 @@ export function ExportDialog(props: { onClose: () => void }): React.ReactElement
           settings: project.settings,
           artwork: project.composition.artwork,
           logo: project.composition.logo,
+          text: project.composition.text,
           lyrics: project.lyrics.enabled && project.lyrics.lines.length > 0 ? project.lyrics : null,
           lyricRenderer: drawLyrics,
           media: getMedia(),
@@ -133,6 +145,7 @@ export function ExportDialog(props: { onClose: () => void }): React.ReactElement
         toast("error", `Export failed: ${String(e)}`);
       }
     } finally {
+      setExportActive(false);
       setRunning(false);
     }
   };
@@ -155,8 +168,26 @@ export function ExportDialog(props: { onClose: () => void }): React.ReactElement
           ) : null}
         </div>
         <div className="muted" style={{ marginBottom: 14 }}>
-          Renders the complete song as an MP4 (H.264 + AAC) using the same
-          composition shown in the preview. Encoder: {encoder}
+          Renders your complete composition as a standalone music video using
+          the same engine as the preview.
+        </div>
+
+        <div className="export-spec">
+          <div className="export-spec-title">ChankArts Video Export</div>
+          <div className="export-spec-grid">
+            <span>Format</span><b>MP4 (fast-start)</b>
+            <span>Video codec</span><b>H.264</b>
+            <span>Audio codec</span><b>{exp.includeAudio ? "AAC stereo" : "None"}</b>
+            <span>Resolution</span><b>{exp.width} × {exp.height}</b>
+            <span>Frame rate</span><b>{exp.fps} FPS</b>
+            <span>Quality</span><b>{exp.quality === "smaller" ? "Smaller File" : exp.quality === "standard" ? "Standard" : "High Quality"}</b>
+            <span>Encoder</span>
+            <b>
+              {encoderReady === null ? "Checking…" : encoderReady ? "Bundled and ready" : "Unavailable"}
+            </b>
+            <span>Progress</span>
+            <b>{progress ? `${progress.percent}%` : running ? "Starting…" : "Not started"}</b>
+          </div>
         </div>
 
         <div className="export-grid">
@@ -234,6 +265,17 @@ export function ExportDialog(props: { onClose: () => void }): React.ReactElement
               Logo overlay: {project.composition.logo.enabled && project.composition.logo.imagePath ? "included" : "not set"} ·
               Artwork composition: {project.composition.artwork.enabled ? project.composition.artwork.style : "off"}
             </div>
+            {premiumLocked ? (
+              <div className="hint" style={{ color: "var(--warning)", marginTop: 8 }}>
+                🔒 The selected visualizer is part of the Premium collection.
+                Preview works without a licence; exporting it requires one.
+              </div>
+            ) : null}
+            {!hasEntitlement("watermarkRemoval") ? (
+              <div className="hint" style={{ marginTop: 8 }}>
+                Free edition exports include a small ChankArts watermark.
+              </div>
+            ) : null}
           </div>
 
           <div>

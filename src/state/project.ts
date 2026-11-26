@@ -16,6 +16,8 @@ import type {
   LyricTypography,
   OverlaySettings,
   SavedPreset,
+  TextElement,
+  TextElementLayout,
   TimelineState,
   VisualizerSettings,
 } from "../types";
@@ -28,6 +30,7 @@ import {
 } from "../projects/serialization";
 import { DEFAULT_COMPOSITION } from "../artwork/defaults";
 import { extractPalette } from "../artwork/palette";
+import { fitElementToFrame, type TextKind } from "../typography/render";
 import { mergeSettings } from "../visualizers/engine/settings";
 import { DEFAULT_LYRICS_STATE } from "../lyrics/defaults";
 import { normalizeLineEnds, nudgeLine, setLineEnd, setLineStart } from "../lyrics/timing";
@@ -37,7 +40,7 @@ import { useAppStore } from "./app";
 import { usePlayerStore } from "./player";
 import { uid } from "../utils/format";
 
-export const APP_VERSION = "0.1.0";
+export const APP_VERSION = "0.3.0";
 
 export interface ProjectSlice {
   name: string;
@@ -70,6 +73,9 @@ export interface ProjectSlice {
   setAspect: (aspect: Aspect) => void;
   patchArtwork: (patch: Partial<ArtworkSettings>) => void;
   patchLogo: (patch: Partial<LogoSettings>) => void;
+  patchTextElement: (kind: TextKind, patch: Partial<TextElement>) => void;
+  patchTextLayout: (kind: TextKind, patch: Partial<TextElementLayout>) => void;
+  fitAllTextToFrame: () => void;
   patchExportSettings: (patch: Partial<ExportSettings>) => void;
   setArtworkImage: (path: string | null) => Promise<void>;
   setLogoImage: (path: string | null) => void;
@@ -173,6 +179,22 @@ export const useProjectStore = create<ProjectSlice>((set, get) => ({
     if (Object.keys(patch).length > 0) {
       set({ settings: { ...get().settings, overlay: { ...ov, ...patch } } });
     }
+    // Auto-fill typography text elements (kept disabled until the user enables).
+    const text = get().composition.text;
+    const textPatch: { title?: Partial<TextElement>; artist?: Partial<TextElement> } = {};
+    if (!text.title.text && imported.metadata.title) textPatch.title = { text: imported.metadata.title };
+    if (!text.artist.text && imported.metadata.artist) textPatch.artist = { text: imported.metadata.artist };
+    if (Object.keys(textPatch).length > 0) {
+      set({
+        composition: {
+          ...get().composition,
+          text: {
+            title: textPatch.title ? { ...text.title, ...textPatch.title } : text.title,
+            artist: textPatch.artist ? { ...text.artist, ...textPatch.artist } : text.artist,
+          },
+        },
+      });
+    }
     await usePlayerStore.getState().loadTrack(imported);
   },
 
@@ -249,6 +271,63 @@ export const useProjectStore = create<ProjectSlice>((set, get) => ({
       composition: { ...get().composition, export: { ...get().composition.export, ...patch } },
       dirty: true,
     });
+  },
+
+  patchTextElement: (kind, patch) => {
+    const composition = get().composition;
+    set({
+      composition: {
+        ...composition,
+        text: {
+          ...composition.text,
+          [kind]: { ...composition.text[kind], ...patch },
+        },
+      },
+      dirty: true,
+    });
+  },
+
+  patchTextLayout: (kind, patch) => {
+    const composition = get().composition;
+    const aspect = composition.aspect;
+    const element = composition.text[kind];
+    set({
+      composition: {
+        ...composition,
+        text: {
+          ...composition.text,
+          [kind]: {
+            ...element,
+            layouts: {
+              ...element.layouts,
+              [aspect]: { ...element.layouts[aspect], ...patch },
+            },
+          },
+        },
+      },
+      dirty: true,
+    });
+  },
+
+  fitAllTextToFrame: () => {
+    const dims: Record<Aspect, [number, number]> = {
+      landscape: [1920, 1080],
+      portrait: [1080, 1920],
+      square: [1080, 1080],
+    };
+    const composition = get().composition;
+    const next = { ...composition.text };
+    for (const kind of ["title", "artist"] as TextKind[]) {
+      const el = next[kind];
+      const layouts = { ...el.layouts };
+      for (const aspect of ["landscape", "portrait", "square"] as Aspect[]) {
+        const [w, h] = dims[aspect];
+        layouts[aspect] = fitElementToFrame(el, kind, w, h, aspect);
+      }
+      next[kind] = { ...el, layouts };
+    }
+    set({ composition: { ...composition, text: next }, dirty: true });
+    useAppStore.getState().toast("success", "Text fitted to frame for all aspect ratios");
   },
 
   setArtworkImage: async (path) => {

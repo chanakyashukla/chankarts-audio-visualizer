@@ -89,7 +89,7 @@ export function ArtworkPanel(): React.ReactElement {
           </button>
         </div>
         <div className="hint">
-          {artwork.imagePath ? `Current: ${fileNameOf(artwork.imagePath)}` : "No artwork selected (a placeholder is shown)."}
+          {artwork.imagePath ? `Current: ${fileNameOf(artwork.imagePath)}` : "No artwork selected yet - the preview shows a neutral cover."}
         </div>
       </Section>
 

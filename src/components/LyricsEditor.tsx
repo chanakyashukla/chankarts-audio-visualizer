@@ -151,8 +151,8 @@ export function LyricsEditor(props: {
   };
 
   return (
-    <div className="panel-body scroll-thin" style={{ maxHeight: "100%" }}>
-      <div className="row wrap" style={{ marginBottom: 10 }}>
+    <div className="panel-body scroll-thin">
+      <div className="lyrics-studio-toolbar">
         <button className="btn small" onClick={() => void onImport()}>
           Import LRC / SRT
         </button>

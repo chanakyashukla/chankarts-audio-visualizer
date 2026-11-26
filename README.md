@@ -12,10 +12,10 @@ TypeScript and Rust.
 
 - **Import virtually any audio file** - MP3, WAV, FLAC, AAC, M4A, OGG/Vorbis,
   AIFF and more (see [AUDIO_FORMAT_SUPPORT.md](AUDIO_FORMAT_SUPPORT.md)).
-- **66 genuinely distinct visualizers** across seven families: spectrum,
-  waveform, geometric, particles, cinematic, plus dedicated **portrait 9:16**
-  and **square 1:1** compositions - each with its own algorithm, motion and
-  response behaviour, and composition-format support badges.
+- **66 genuinely distinct visualizers** across nine families: spectrum,
+  waveform, geometric, particles, cinematic, ambient, experimental, plus
+  dedicated **portrait 9:16** and **square 1:1** compositions - each with its
+  own algorithm, motion and response behaviour.
 - **Album Artwork Composition Studio**: import or extract embedded cover art
   and combine it with the visualizer using 10 artistic composition styles,
   blend modes, crop/scale/rotate, masks, glow/shadow/parallax and
@@ -77,15 +77,35 @@ npm run build        # production build + platform bundle
 
 Rust tests: `cd src-tauri && cargo test`.
 
+## Editions
+
+| | Free | Licensed (one-time purchase, coming soon) |
+|---|---|---|
+| Visualizers | All standard presets | Standard + Premium presets |
+| Export | MP4 with a small ChankArts watermark | Watermark-free export |
+| Artwork / typography / lyrics / projects | ✓ | ✓ |
+
+Premium presets appear in the library with a Premium badge and can be
+previewed without a licence; exporting them (and removing the watermark)
+requires the licence. See [LICENSING.md](LICENSING.md).
+
 ## Documentation
+
+**For users**
+
+| File | Contents |
+|------|----------|
+| [AUDIO_FORMAT_SUPPORT.md](AUDIO_FORMAT_SUPPORT.md) | Supported audio formats |
+| [VIDEO_EXPORT.md](VIDEO_EXPORT.md) | Export formats, quality, usage |
+| [PORTABILITY.md](PORTABILITY.md) | Portable USB usage |
+| [LICENSING.md](LICENSING.md) | Free vs licensed features |
+
+**For developers**
 
 | File | Contents |
 |------|----------|
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Module layout, data flow, extension points |
 | [DEVELOPMENT.md](DEVELOPMENT.md) | Toolchain, workflow, coding conventions |
-| [PORTABILITY.md](PORTABILITY.md) | USB layout, portable mode, fallbacks |
-| [AUDIO_FORMAT_SUPPORT.md](AUDIO_FORMAT_SUPPORT.md) | Format matrix and platform notes |
-| [VIDEO_EXPORT.md](VIDEO_EXPORT.md) | Export formats, quality, architecture, QA |
 | [TESTING.md](TESTING.md) | Automated tests and manual QA checklist |
 | [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) | Bundled component licenses |
 | [CHANGELOG.md](CHANGELOG.md) | Release history |
@@ -96,7 +116,16 @@ ChankArts Audio Visualizer performs **no network access** during normal use.
 All imported audio, lyrics, presets and projects remain on the user's machine.
 There is no login, no analytics and no telemetry.
 
+## About
+
+**ChankArts Audio Visualizer** — Feel the Sound. See the Music.
+Developed by ChankArts Digital Labs.
+Website: https://www.chankarts.com · Contact: chankarts.official@gmail.com
+Made in India 🇮🇳
+
 ## License
 
-Copyright (c) ChankArts. All rights reserved.
-Third-party dependency licenses are documented in DEVELOPMENT.md.
+© 2026 Chanakya Shukla. All Rights Reserved.
+Third-party components remain under their own licenses - see
+THIRD_PARTY_NOTICES.md and the in-app "Legal Notices & Third-Party Licences"
+section.

@@ -125,7 +125,7 @@ export function ProjectsScreen(): React.ReactElement {
             Show in Finder / Explorer
           </button>
           <button className="btn small ghost" onClick={() => void project.writeRecovery()}>
-            Write recovery snapshot now
+            Create recovery snapshot
           </button>
         </div>
       </div>

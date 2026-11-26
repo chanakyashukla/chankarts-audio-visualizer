@@ -17,7 +17,9 @@ import { ProjectsScreen } from "../screens/ProjectsScreen";
 import { SettingsScreen } from "../screens/SettingsScreen";
 import { setMediaImage } from "../media/images";
 import { selfTestRequested, runExportSelfTest } from "../export/selftest";
+import { applyEntitlements } from "../licensing/entitlements";
 import { appendLog } from "../projects/api";
+import { invoke } from "@tauri-apps/api/core";
 
 const NAV: { id: AppView; label: string }[] = [
   { id: "home", label: "Home" },
@@ -59,6 +61,22 @@ export function AppShell(): React.ReactElement {
         smoothing: settings.smoothing,
         sensitivity: settings.sensitivity,
       });
+
+      // Licensing: apply development-only entitlement overrides when the
+      // process was started with CAV_DEV_ENTITLEMENTS (ignored otherwise).
+      try {
+        const overrides = await invoke<Record<string, boolean>>("dev_entitlements");
+        if (Object.keys(overrides).length > 0) {
+          applyEntitlements({
+            tier: "licensed",
+            premiumVisualizers: overrides.premiumVisualizers === true,
+            watermarkRemoval: overrides.watermarkRemoval === true,
+          });
+          void appendLog("[licensing] development entitlement override applied");
+        }
+      } catch {
+        /* production runs have no overrides */
+      }
 
       // QA harness: run the full export pipeline and record the result.
       try {
@@ -222,6 +240,7 @@ export function AppShell(): React.ReactElement {
             selectedLineId={lyricsSelectedId}
             onSelectLine={setLyricsSelectedId}
             tapSync={() => tapSyncAtPlayhead(lyricsSelectedId, setLyricsSelectedId)}
+            rightCollapsed={rightCollapsed}
           />
         ) : view === "presets" ? (
           <div className="center" style={{ gridColumn: "1 / -1" }}>

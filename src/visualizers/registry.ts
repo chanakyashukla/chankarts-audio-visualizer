@@ -2,7 +2,7 @@
 // New visualizers are added by registering them here - the audio engine,
 // UI and project format never need to change.
 
-import type { Aspect, Visualizer, VisualizerCategory } from "../types";
+import type { Aspect, Visualizer, VisualizerCategory, VisualizerTier } from "../types";
 import { SPECTRUM_VISUALIZERS } from "./presets/spectrum";
 import { WAVEFORM_VISUALIZERS } from "./presets/waveform";
 import { GEOMETRIC_VISUALIZERS } from "./presets/geometric";
@@ -15,10 +15,12 @@ import { SQUARE_VISUALIZERS } from "./presets/square";
 
 export const CATEGORIES: VisualizerCategory[] = [
   "Spectrum & Equalizer",
-  "Waveform & Oscilloscope",
-  "Geometric & Abstract",
-  "Particles & Atmosphere",
-  "Cinematic & Creative",
+  "Waveform",
+  "Geometric",
+  "Particles",
+  "Cinematic",
+  "Ambient & Atmospheric",
+  "Experimental",
   "Portrait & Vertical",
   "Square & Social",
 ];
@@ -48,6 +50,32 @@ for (const v of ALL) {
 /** Composition formats a visualizer supports (defaults to all). */
 export function visualizerAspects(v: Visualizer): Aspect[] {
   return v.aspects ?? ALL_ASPECTS;
+}
+
+/** Licence tier of a visualizer (defaults to standard). */
+export function visualizerTier(v: Visualizer): VisualizerTier {
+  return v.tier ?? "standard";
+}
+
+export function isPremiumVisualizer(v: Visualizer): boolean {
+  return visualizerTier(v) === "premium";
+}
+
+/** Live registry statistics - never hardcode counts in the UI. */
+export function registryStats(): {
+  total: number;
+  standard: number;
+  premium: number;
+  byCategory: Record<VisualizerCategory, number>;
+} {
+  const byCategory = {} as Record<VisualizerCategory, number>;
+  for (const c of CATEGORIES) byCategory[c] = 0;
+  let premium = 0;
+  for (const v of ALL) {
+    byCategory[v.category] = (byCategory[v.category] ?? 0) + 1;
+    if (isPremiumVisualizer(v)) premium += 1;
+  }
+  return { total: ALL.length, standard: ALL.length - premium, premium, byCategory };
 }
 
 export function supportsAspect(v: Visualizer, aspect: Aspect | "all"): boolean {

@@ -1,13 +1,15 @@
-// Home screen: branding, quick actions, recovery and recent projects.
+// Home screen: product introduction, quick actions, recovery and recents.
 
 import React from "react";
 import { useAppStore } from "../state/app";
 import { useProjectStore } from "../state/project";
 import { pickAudioFiles, pickProjectFile } from "../projects/api";
+import { registryStats } from "../visualizers/registry";
 
 export function HomeScreen(): React.ReactElement {
   const app = useAppStore();
   const project = useProjectStore();
+  const stats = registryStats();
 
   const onImport = async () => {
     const paths = await pickAudioFiles();
@@ -60,14 +62,15 @@ export function HomeScreen(): React.ReactElement {
           <em>See the Music.</em>
         </h1>
         <p>
-          ChankArts Audio Visualizer is a premium offline studio for audio-reactive
-          visuals and synchronized lyric presentations. Import a track, choose from 30
-          visualizers, tune every detail, build lyric videos-in-app - and keep everything
-          on your own drive.
+          ChankArts Audio Visualizer turns your tracks into professional music
+          videos. Import a song, choose from {stats.total} audio-reactive
+          visualizers, compose album artwork and branding, add synchronized
+          lyrics - then export the complete video in landscape, portrait or
+          square. Everything works offline and lives on your own drive.
         </p>
         <div className="quick-actions">
           <button className="btn primary" onClick={() => void onImport()}>
-            Import audio
+            Import music
           </button>
           <button className="btn" onClick={() => void onOpen()}>
             Open project
@@ -127,6 +130,12 @@ export function HomeScreen(): React.ReactElement {
               </tr>
               <tr>
                 <td>
+                  <kbd>H</kbd>
+                </td>
+                <td>Hide/show inspector for a bigger preview</td>
+              </tr>
+              <tr>
+                <td>
                   <kbd>←</kbd> / <kbd>→</kbd>
                 </td>
                 <td>Seek 5 seconds</td>
@@ -135,10 +144,6 @@ export function HomeScreen(): React.ReactElement {
                 <td>Drag &amp; drop</td>
                 <td>Drop audio anywhere to import</td>
               </tr>
-              <tr>
-                <td>Click waveform</td>
-                <td>Seek to position</td>
-              </tr>
             </tbody>
           </table>
         </div>
@@ -146,24 +151,48 @@ export function HomeScreen(): React.ReactElement {
 
       <div className="grid-3">
         <div className="card">
-          <h3>30 visualizers</h3>
+          <h3>{stats.total} visualizers</h3>
           <div className="muted">
-            Spectrum, waveform, geometric, particle and cinematic families - each with
-            its own behaviour, colour modes and fine-grained controls.
+            Spectrum, waveform, geometric, particle, cinematic and atmospheric
+            families - plus dedicated portrait and square compositions, each
+            with its own algorithm and fine-grained controls.
+          </div>
+        </div>
+        <div className="card">
+          <h3>Artwork & branding</h3>
+          <div className="muted">
+            Combine album artwork with the visualizer in ten composition
+            styles, add your logo, and style song title and artist typography
+            with per-format layouts.
+          </div>
+        </div>
+        <div className="card">
+          <h3>Full-song video export</h3>
+          <div className="muted">
+            Render the complete track as an MP4 music video (H.264 + AAC) at
+            up to Full HD, in 16:9, 9:16 or 1:1 - ready for YouTube, Reels and
+            social posts.
           </div>
         </div>
         <div className="card">
           <h3>Lyrics Studio</h3>
           <div className="muted">
-            Timeline editing, word-level timing, tap-sync, LRC/SRT import and ten
-            presentation styles from karaoke to cinematic typography.
+            Timeline editing, word-level timing, tap-sync, LRC/SRT import and
+            ten presentation styles from karaoke to cinematic typography.
           </div>
         </div>
         <div className="card">
-          <h3>100% offline</h3>
+          <h3>Offline-first workflow</h3>
           <div className="muted">
-            No accounts, no cloud, no telemetry. Projects, presets and caches live
-            beside the application on this drive.
+            No accounts, no cloud, no telemetry. Projects, presets and media
+            live beside the application - on this drive, on any computer.
+          </div>
+        </div>
+        <div className="card">
+          <h3>ChankArts Digital Labs</h3>
+          <div className="muted">
+            Made in India 🇮🇳 · www.chankarts.com
+            <br />© 2026 Chanakya Shukla. All Rights Reserved.
           </div>
         </div>
       </div>

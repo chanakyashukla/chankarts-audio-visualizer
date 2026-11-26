@@ -4,6 +4,8 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { RenderEnv, StageMedia } from "../types";
 import { renderComposition, type StageContent } from "../visualizers/engine/stage";
+import { isPremiumVisualizer } from "../visualizers/registry";
+import { hasEntitlement } from "../licensing/entitlements";
 import { precomputeAnalysis } from "./analysis";
 import { parseWav, type PcmData } from "./wav";
 import { b64ToArrayBuffer } from "../utils/bytes";
@@ -128,6 +130,18 @@ export async function runExport(
   isCancelled: () => boolean,
 ): Promise<ExportResult> {
   const profile = QUALITY_PROFILES[config.quality];
+
+  // Entitlement enforcement lives in engine logic (not in the UI).
+  if (
+    content.visualizer &&
+    isPremiumVisualizer(content.visualizer) &&
+    !hasEntitlement("premiumVisualizers")
+  ) {
+    throw new Error(
+      `“${content.visualizer.name}” is part of the Premium collection. ` +
+        "Premium export requires a ChankArts licence - you can preview it freely in the studio.",
+    );
+  }
 
   onProgress({ phase: "preparing", framesDone: 0, framesTotal: 0, percent: 0, message: "Analyzing audio…" });
 

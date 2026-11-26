@@ -6,10 +6,12 @@ import { LeftPanel } from "../components/LeftPanel";
 import { ControlPanel } from "../components/ControlPanel";
 import { ArtworkPanel } from "../components/ArtworkPanel";
 import { LogoPanel } from "../components/LogoPanel";
+import { TypographyPanel } from "../components/TypographyPanel";
 import { ExportDialog } from "../components/ExportDialog";
 import { Stage } from "../components/Stage";
 import { useProjectStore } from "../state/project";
-import { visualizerById, visualizerAspects } from "../visualizers/registry";
+import { visualizerById, visualizerAspects, isPremiumVisualizer } from "../visualizers/registry";
+import { hasEntitlement } from "../licensing/entitlements";
 import type { Aspect } from "../types";
 
 const ASPECT_OPTIONS: { value: Aspect; label: string }[] = [
@@ -29,12 +31,15 @@ export function VisualizerStudio(props: {
   const aspect = useProjectStore((s) => s.composition.aspect);
   const setAspect = useProjectStore((s) => s.setAspect);
   const vis = visualizerById(visualizerId);
-  const [tab, setTab] = useState<"visualizer" | "artwork" | "branding">("visualizer");
+  const [tab, setTab] = useState<"visualizer" | "artwork" | "branding" | "typography">("visualizer");
   const [zoom, setZoom] = useState(1);
   const [showExport, setShowExport] = useState(false);
+  const [textEditMode, setTextEditMode] = useState(false);
+  const patchTextLayout = useProjectStore((s) => s.patchTextLayout);
 
   const aspectSupport = vis ? visualizerAspects(vis) : [];
   const aspectWarning = vis && !aspectSupport.includes(aspect);
+  const premiumLocked = vis ? isPremiumVisualizer(vis) && !hasEntitlement("premiumVisualizers") : false;
 
   return (
     <>
@@ -105,9 +110,19 @@ export function VisualizerStudio(props: {
           </button>
         </div>
         <div className="stage-wrap">
-          <Stage aspect={aspect} zoom={zoom} />
+          <Stage
+            aspect={aspect}
+            zoom={zoom}
+            textEditMode={textEditMode}
+            onTextDrag={(kind, x, y) => patchTextLayout(kind, { x, y })}
+          />
           <div className="stage-status">
             <span className="badge accent">{vis?.name ?? "No visualizer"}</span>
+            {vis && isPremiumVisualizer(vis) ? (
+              <span className="badge" style={{ color: "var(--warning)" }}>
+                {premiumLocked ? "🔒 Premium (preview)" : "★ Premium"}
+              </span>
+            ) : null}
             {audio ? (
               <span className="badge">{audio.metadata.title ?? audio.metadata.fileName}</span>
             ) : (
@@ -119,19 +134,27 @@ export function VisualizerStudio(props: {
       <div className={`panel right${props.rightCollapsed ? " collapsed" : ""}`}>
         <div className="panel-header">
           <div className="row" style={{ gap: 4 }}>
-            {(["visualizer", "artwork", "branding"] as const).map((t) => (
+            {(["visualizer", "artwork", "branding", "typography"] as const).map((t) => (
               <button
                 key={t}
                 className={`chip${tab === t ? " active" : ""}`}
                 onClick={() => setTab(t)}
               >
-                {t === "visualizer" ? "Visualizer" : t === "artwork" ? "Artwork" : "Branding"}
+                {t === "visualizer" ? "Visualizer" : t === "artwork" ? "Artwork" : t === "branding" ? "Branding" : "Text"}
               </button>
             ))}
           </div>
         </div>
         <div className="panel-body">
-          {tab === "visualizer" ? <ControlPanel /> : tab === "artwork" ? <ArtworkPanel /> : <LogoPanel />}
+          {tab === "visualizer" ? (
+            <ControlPanel />
+          ) : tab === "artwork" ? (
+            <ArtworkPanel />
+          ) : tab === "branding" ? (
+            <LogoPanel />
+          ) : (
+            <TypographyPanel textEditMode={textEditMode} setTextEditMode={setTextEditMode} />
+          )}
         </div>
       </div>
       {showExport ? <ExportDialog onClose={() => setShowExport(false)} /> : null}

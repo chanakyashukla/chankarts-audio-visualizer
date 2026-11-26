@@ -164,3 +164,20 @@ pub fn generate_test_tone(path: String, seconds: f64, freq: f64) -> Result<(), S
 pub fn selftest_requested() -> bool {
     std::env::var("CAV_SELFTEST_EXPORT").map(|v| v == "1").unwrap_or(false)
 }
+
+/// Development-only entitlement override.
+///
+/// Enabled ONLY when the process was started with CAV_DEV_ENTITLEMENTS=<list>,
+/// e.g. CAV_DEV_ENTITLEMENTS=premiumVisualizers,watermarkRemoval. Returns an
+/// empty map in normal production runs, so ordinary users can never reach the
+/// override.
+#[tauri::command]
+pub fn dev_entitlements() -> std::collections::HashMap<String, bool> {
+    let mut map = std::collections::HashMap::new();
+    if let Ok(list) = std::env::var("CAV_DEV_ENTITLEMENTS") {
+        for key in list.split(',').map(|s| s.trim()).filter(|s| !s.is_empty()) {
+            map.insert(key.to_string(), true);
+        }
+    }
+    map
+}

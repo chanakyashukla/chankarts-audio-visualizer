@@ -40,7 +40,8 @@ const MOTION = controlsFor([
 const landscape3d: Visualizer = {
   id: "frequency-landscape-3d",
   name: "3D Frequency Landscape",
-  category: "Geometric & Abstract",
+  tier: "premium",
+  category: "Geometric",
   description:
     "A wireframe terrain of sound recedes to the horizon under a low sun, with depth fog.",
   aspects: ["landscape", "portrait", "square"],
@@ -118,7 +119,7 @@ interface GyroState {
 const gyroscope: Visualizer = {
   id: "oscillating-structures",
   name: "Oscillating Structures",
-  category: "Geometric & Abstract",
+  category: "Geometric",
   description:
     "A gyroscope of oscillating rings tumbles through space, axis driven by the beat.",
   aspects: ["landscape", "portrait", "square"],
@@ -190,7 +191,7 @@ interface MoleculeState {
 const molecules: Visualizer = {
   id: "molecular-motion",
   name: "Molecular Motion",
-  category: "Geometric & Abstract",
+  category: "Particles",
   description:
     "Atoms drift and bond like a living molecule - bonds stretch, electrons orbit.",
   aspects: ["landscape", "portrait", "square"],
@@ -285,7 +286,7 @@ const molecules: Visualizer = {
 const architecture: Visualizer = {
   id: "architectural-reactive",
   name: "Reactive Architecture",
-  category: "Geometric & Abstract",
+  category: "Geometric",
   description:
     "A skyline of luminous towers rises with the spectrum while windows flicker to the beat.",
   aspects: ["landscape", "portrait", "square"],
@@ -414,7 +415,7 @@ const layeredRadial: Visualizer = {
 const organicRings: Visualizer = {
   id: "organic-spectrum-rings",
   name: "Organic Spectrum Rings",
-  category: "Spectrum & Equalizer",
+  category: "Ambient & Atmospheric",
   description:
     "Blobby organic rings wobble like living membranes shaped by the frequency bands.",
   aspects: ["landscape", "portrait", "square"],
@@ -470,7 +471,7 @@ const organicRings: Visualizer = {
 const tunnel3d: Visualizer = {
   id: "spectrum-tunnel-3d",
   name: "Spectrum Tunnel 3D",
-  category: "Spectrum & Equalizer",
+  category: "Experimental",
   description:
     "Rectangular spectrum rings rush past in perspective - a tunnel built from sound.",
   aspects: ["landscape", "portrait", "square"],
@@ -529,7 +530,7 @@ const tunnel3d: Visualizer = {
 const frequencyType: Visualizer = {
   id: "frequency-typography",
   name: "Frequency Typography",
-  category: "Cinematic & Creative",
+  category: "Experimental",
   description:
     "The words BASS, MID, HIGH and BEAT scale and colour with their own frequency energy.",
   aspects: ["landscape", "portrait", "square"],
@@ -595,7 +596,7 @@ interface ShardState {
 const prismaticShards: Visualizer = {
   id: "prismatic-shards",
   name: "Prismatic Shards",
-  category: "Geometric & Abstract",
+  category: "Experimental",
   description:
     "Translucent glass shards rotate and refract colour, flashing light on the beat.",
   aspects: ["landscape", "portrait", "square"],
@@ -664,7 +665,7 @@ const prismaticShards: Visualizer = {
 const hexGrid: Visualizer = {
   id: "hex-pulse-grid",
   name: "Hex Pulse Grid",
-  category: "Geometric & Abstract",
+  category: "Experimental",
   description:
     "A honeycomb grid where hexagons light up in rippling waves from the centre.",
   aspects: ["landscape", "portrait", "square"],

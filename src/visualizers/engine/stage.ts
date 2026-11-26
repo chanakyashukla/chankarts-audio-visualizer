@@ -9,12 +9,15 @@ import type {
   LyricsState,
   RenderEnv,
   StageMedia,
+  TextComposition,
   Visualizer,
   VisualizerSettings,
 } from "../../types";
 import { parseColor, toCss } from "../../utils/color";
 import { alpha, roundedRectPath } from "./helpers";
 import { artworkComposition, drawLogoLayer } from "../../artwork/compositions";
+import { drawEntitlementWatermark } from "../../licensing/watermark";
+import { drawTitleArtist } from "../../typography/render";
 
 export type LyricDrawFn = (
   ctx: CanvasRenderingContext2D,
@@ -31,6 +34,7 @@ export interface StageContent {
   settings: VisualizerSettings;
   artwork: ArtworkSettings;
   logo: LogoSettings;
+  text: TextComposition;
   lyrics: LyricsState | null;
   lyricRenderer: LyricDrawFn | null;
   media: StageMedia;
@@ -153,6 +157,7 @@ export function drawOverlay(
   media: StageMedia,
   width: number,
   height: number,
+  suppress: { title?: boolean; artist?: boolean } = {},
 ): void {
   const ov = settings.overlay;
   const pad = Math.max(16, Math.min(width, height) * 0.035);
@@ -176,9 +181,9 @@ export function drawOverlay(
   ctx.shadowOffsetY = 2;
 
   const lines: { text: string; weight: number; size: number; color: string }[] = [];
-  if (ov.showTitle && ov.titleText.trim())
+  if (ov.showTitle && !suppress.title && ov.titleText.trim())
     lines.push({ text: ov.titleText, weight: 700, size: fs * 1.25, color: ov.textColor });
-  if (ov.showArtist && ov.artistText.trim())
+  if (ov.showArtist && !suppress.artist && ov.artistText.trim())
     lines.push({ text: ov.artistText, weight: 500, size: fs, color: ov.textColor });
   if (ov.showAlbum && ov.albumText.trim())
     lines.push({ text: ov.albumText, weight: 400, size: fs * 0.85, color: ov.textColor });
@@ -320,7 +325,12 @@ export function renderComposition(
     content.lyricRenderer(ctx, frame, content.lyrics, env);
   }
   drawLogoLayer(ctx, content.logo, content.media.logo, env);
-  drawOverlay(ctx, content.settings, content.media, width, height);
+  drawOverlay(ctx, content.settings, content.media, width, height, {
+    title: content.text.title.enabled,
+    artist: content.text.artist.enabled,
+  });
+  drawTitleArtist(ctx, content.text, env);
+  drawEntitlementWatermark(ctx, env);
   ctx.restore();
 }
 

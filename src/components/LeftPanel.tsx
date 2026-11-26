@@ -6,6 +6,7 @@ import { useAppStore } from "../state/app";
 import { pickAudioFiles, revealInFinder } from "../projects/api";
 import { PresetBrowser } from "./PresetBrowser";
 import { formatTime } from "../utils/format";
+import { allVisualizers } from "../visualizers/registry";
 import type { VisualizerCategory } from "../types";
 
 export function LeftPanel(): React.ReactElement {
@@ -102,7 +103,7 @@ export function LeftPanel(): React.ReactElement {
       </div>
       <div className="panel-header" style={{ borderTop: "1px solid var(--border-soft)" }}>
         <div className="panel-title">Visualizer presets</div>
-        <span className="muted">30 styles</span>
+        <span className="muted">{allVisualizers().length} styles</span>
       </div>
       <div className="panel-body">
         <PresetBrowser query={query} setQuery={setQuery} category={category} setCategory={setCategory} />

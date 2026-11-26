@@ -426,6 +426,7 @@ const squareWaveGrid: Visualizer = {
 const kaleidoscope: Visualizer = {
   id: "square-kaleidoscope",
   name: "Kaleidoscope Spectrum",
+  tier: "premium",
   category: "Square & Social",
   description:
     "Spectrum wedges mirrored through four rotating kaleidoscope segments.",

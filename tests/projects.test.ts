@@ -53,6 +53,10 @@ function sampleBundle() {
       ...DEFAULT_COMPOSITION,
       aspect: "square" as const,
       artwork: { ...DEFAULT_COMPOSITION.artwork, enabled: true, style: "circular-vinyl" as const },
+      text: {
+        title: { ...DEFAULT_COMPOSITION.text.title, enabled: true, text: "Test Song" },
+        artist: { ...DEFAULT_COMPOSITION.text.artist, enabled: true, text: "Tester" },
+      },
     },
     lyrics: {
       ...DEFAULT_LYRICS_STATE,
@@ -97,6 +101,11 @@ describe("project round trip", () => {
     expect(restored?.audio?.relativePath).toBe("My Song.assets/test.mp3");
     expect(restored?.audio?.collected).toBe(true);
     expect(restored?.audio?.metadata.durationSeconds).toBeCloseTo(123.5);
+    expect(restored?.composition.aspect).toBe("square");
+    expect(restored?.composition.artwork.style).toBe("circular-vinyl");
+    expect(restored?.composition.text.title.text).toBe("Test Song");
+    expect(restored?.composition.text.artist.text).toBe("Tester");
+    expect(restored?.composition.text.title.enabled).toBe(true);
   });
 
   it("toBundle rehydrates store state", () => {

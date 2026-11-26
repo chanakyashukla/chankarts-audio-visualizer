@@ -12,6 +12,7 @@ export function LyricsStudio(props: {
   selectedLineId: string | null;
   onSelectLine: (id: string | null) => void;
   tapSync: () => void;
+  rightCollapsed?: boolean;
 }): React.ReactElement {
   const aspect = useProjectStore((s) => s.composition.aspect);
   return (
@@ -28,7 +29,7 @@ export function LyricsStudio(props: {
           />
         </div>
       </div>
-      <div className="panel right">
+      <div className={`panel right lyrics-panel${props.rightCollapsed ? " collapsed" : ""}`}>
         <LyricsEditor
           selectedLineId={props.selectedLineId}
           onSelectLine={props.onSelectLine}

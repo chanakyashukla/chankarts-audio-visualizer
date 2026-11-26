@@ -8,6 +8,7 @@ import { runExport, type ExportResult } from "./engine";
 import { visualizerById } from "../visualizers/registry";
 import { mergeSettings } from "../visualizers/engine/settings";
 import { DEFAULT_ARTWORK, DEFAULT_LOGO, DEFAULT_EXPORT } from "../artwork/defaults";
+import { DEFAULT_TEXT_COMPOSITION } from "../typography/defaults";
 import { drawLyrics } from "../lyrics/render";
 import { writeTextFile, joinPath, appendLog, writeFileB64 } from "../projects/api";
 import { getMedia, setMediaImage } from "../media/images";
@@ -88,6 +89,10 @@ export async function runExportSelfTest(paths: AppPaths): Promise<SelfTestResult
         settings: mergeSettings({ ...vis?.defaultSettings, background: { ...mergeSettings(vis?.defaultSettings).background, type: "image", imagePath: artPath } }),
         artwork: { ...DEFAULT_ARTWORK, enabled: true, style: "blurred-center", imagePath: artPath },
         logo: { ...DEFAULT_LOGO, enabled: true, imagePath: artPath },
+        text: {
+          title: { ...DEFAULT_TEXT_COMPOSITION.title, enabled: true, text: "Self Test" },
+          artist: { ...DEFAULT_TEXT_COMPOSITION.artist, enabled: true, text: "ChankArts" },
+        },
         lyrics: null,
         lyricRenderer: drawLyrics,
         media: getMedia(),

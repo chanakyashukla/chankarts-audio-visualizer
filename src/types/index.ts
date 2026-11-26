@@ -193,12 +193,16 @@ export interface ControlSpec {
 
 export type VisualizerCategory =
   | "Spectrum & Equalizer"
-  | "Waveform & Oscilloscope"
-  | "Geometric & Abstract"
-  | "Particles & Atmosphere"
-  | "Cinematic & Creative"
+  | "Waveform"
+  | "Geometric"
+  | "Particles"
+  | "Cinematic"
+  | "Ambient & Atmospheric"
+  | "Experimental"
   | "Portrait & Vertical"
   | "Square & Social";
+
+export type VisualizerTier = "standard" | "premium";
 
 export interface RenderEnv {
   width: number;
@@ -228,6 +232,8 @@ export interface Visualizer {
   description: string;
   /** Composition formats this design is built for. Omitted = all formats. */
   aspects?: Aspect[];
+  /** Licence tier. Omitted = standard (free). */
+  tier?: VisualizerTier;
   controls: ControlSpec[];
   defaultSettings: Partial<VisualizerSettings>;
   createState?(): unknown;
@@ -383,6 +389,48 @@ export interface LogoSettings {
   glow: number;
 }
 
+/** Placement of a text element inside one aspect-ratio layout. */
+export interface TextElementLayout {
+  /** Offset from centre, normalized (-0.5..0.5) against canvas width/height. */
+  x: number;
+  y: number;
+  /** Independent scale multiplier. */
+  scale: number;
+}
+
+export interface TextElement {
+  enabled: boolean;
+  text: string;
+  fontFamily: string;
+  fontSize: number;
+  fontWeight: number;
+  italic: boolean;
+  color: string;
+  letterSpacing: number;
+  lineHeight: number;
+  align: "left" | "center" | "right";
+  transform: "none" | "uppercase" | "lowercase";
+  outline: number;
+  outlineColor: string;
+  shadow: number;
+  shadowColor: string;
+  glow: number;
+  glowColor: string;
+  /** Text panel (background box) opacity, 0 = off. */
+  backgroundPanel: number;
+  backgroundColor: string;
+  /** Maximum text width as a fraction of canvas width (0..1). */
+  maxWidth: number;
+  wrap: boolean;
+  /** Independent layout per aspect ratio - keeps text in frame. */
+  layouts: Record<Aspect, TextElementLayout>;
+}
+
+export interface TextComposition {
+  title: TextElement;
+  artist: TextElement;
+}
+
 export interface ExportSettings {
   width: number;
   height: number;
@@ -397,6 +445,7 @@ export interface Composition {
   aspect: Aspect;
   artwork: ArtworkSettings;
   logo: LogoSettings;
+  text: TextComposition;
   export: ExportSettings;
 }
 
@@ -432,7 +481,7 @@ export interface CavProject {
     /** Saved custom presets embedded for convenience. */
     favoriteIds: string[];
   };
-  /** V2: aspect + artwork composition + logo + export settings. */
+  /** V2: aspect + artwork composition + logo + text + export settings. */
   composition: Composition;
   lyrics: LyricsState;
   timeline: TimelineState;

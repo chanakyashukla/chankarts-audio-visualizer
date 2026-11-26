@@ -2,6 +2,45 @@
 
 All notable changes to ChankArts Audio Visualizer.
 
+## [0.3.0] - 2026-11-26
+
+### Added
+- **Song Title & Artist Typography Studio**: independent text elements with
+  font families, size/weight/italic, colours, letter/line spacing, alignment,
+  transform, outline/shadow/glow, background panel, max width and wrapping -
+  plus drag-to-position on the preview, X/Y/scale controls, centre/reset/fit
+  actions, safe-area guides, clipping warnings and **independent layouts per
+  aspect ratio** (16:9 / 9:16 / 1:1) with one-click "Fit All Text to Frame".
+- **Premium collection**: 10 high-value visualizers classified as Premium
+  with clear badges and lock indicators; preview is free, export honours the
+  entitlement system.
+- **Entitlement architecture** (`src/licensing/`): centralised free/licensed
+  gating for premium visualizers and watermark removal, enforced in engine
+  logic. Development-only override via `CAV_DEV_ENTITLEMENTS` (inert in
+  production). No payment processing or licence keys in this build.
+- **Free-tier export watermark**: subtle ChankArts mark (visible in preview
+  exactly as exported), removable only with the watermark entitlement.
+- **Export priority**: starting an export pauses audio playback and stands
+  the preview render loop down; studio state is fully restored after export
+  or cancellation without auto-resuming playback.
+- About & Legal: © 2026 Chanakya Shukla. All Rights Reserved., ChankArts
+  Digital Labs, website/contact, "Made in India 🇮🇳", and a dedicated
+  Legal Notices & Third-Party Licences section (plus LICENSING.md).
+
+### Changed
+- Visualizer library reorganised into nine families (Spectrum & Equalizer,
+  Waveform, Geometric, Particles, Cinematic, Ambient & Atmospheric,
+  Experimental, Portrait & Vertical, Square & Social) - 66 presets total.
+- All preset counts in the interface now come dynamically from the registry
+  (no hardcoded numbers).
+- Export dialog shows a ChankArts-branded technical panel (format, codecs,
+  resolution, FPS, quality, progress) - no third-party encoder banners or
+  URLs anywhere in the user interface; encoder diagnostics go to logs only.
+- Lyrics Studio layout repaired: consistent panel widths and spacing,
+  independently scrollable panels, collapsible inspector, responsive rules
+  for 1280×800 and 1024×700 windows.
+- Home screen rewritten around the actual release feature set.
+
 ## [0.2.0] - 2026-11-26
 
 ### Added

@@ -44,7 +44,8 @@ const ANIMATION = controlsFor([
 const cinematicHorizon: Visualizer = {
   id: "cinematic-audio-horizon",
   name: "Cinematic Audio Horizon",
-  category: "Cinematic & Creative",
+  tier: "premium",
+  category: "Cinematic",
   description:
     "A widescreen dawn: a glowing sun rises with the bass over a mirror-still horizon.",
   controls: [...SIMPLE_COLOR_CONTROLS, ...APPEARANCE, ...ANIMATION],
@@ -149,7 +150,8 @@ const cinematicHorizon: Visualizer = {
 const artworkSpectrum: Visualizer = {
   id: "album-artwork-reactive",
   name: "Album Artwork Spectrum",
-  category: "Cinematic & Creative",
+  tier: "premium",
+  category: "Cinematic",
   description:
     "The album cover floats centre stage with a reactive mirrored spectrum and drifting sparks.",
   controls: [...SIMPLE_COLOR_CONTROLS, ...APPEARANCE, ...ANIMATION],
@@ -242,7 +244,7 @@ const artworkSpectrum: Visualizer = {
 const retroCrt: Visualizer = {
   id: "retro-crt",
   name: "Retro CRT Visualizer",
-  category: "Cinematic & Creative",
+  category: "Cinematic",
   description:
     "A phosphor-green CRT monitor: scanlines, screen glow and an equalizer from 1982.",
   controls: [...SIMPLE_COLOR_CONTROLS, ...APPEARANCE, ...ANIMATION],
@@ -340,7 +342,7 @@ interface GlitchState {
 const glitchSpectrum: Visualizer = {
   id: "glitch-spectrum",
   name: "Glitch Spectrum",
-  category: "Cinematic & Creative",
+  category: "Cinematic",
   description:
     "Bars tear apart with RGB channel split and datamosh slices that detonate on the beat.",
   controls: [...SIMPLE_COLOR_CONTROLS, ...APPEARANCE, ...ANIMATION],
@@ -425,7 +427,7 @@ const glitchSpectrum: Visualizer = {
 const vinylRecord: Visualizer = {
   id: "vinyl-record",
   name: "Vinyl Record Visualizer",
-  category: "Cinematic & Creative",
+  category: "Cinematic",
   description:
     "A record spins on the platter with real grooves, a swinging tonearm and a spectrum halo.",
   controls: [...SIMPLE_COLOR_CONTROLS, ...APPEARANCE, ...ANIMATION],
@@ -552,7 +554,8 @@ const vinylRecord: Visualizer = {
 const kineticTypography: Visualizer = {
   id: "kinetic-typography",
   name: "Kinetic Typography Visualizer",
-  category: "Cinematic & Creative",
+  tier: "premium",
+  category: "Cinematic",
   description:
     "The title explodes into kinetic type: stacked echoes of the word pulse and colour with the beat.",
   controls: [...SIMPLE_COLOR_CONTROLS, ...APPEARANCE, ...ANIMATION],

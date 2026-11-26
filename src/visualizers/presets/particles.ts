@@ -58,7 +58,7 @@ interface BurstState {
 const particleExplosion: Visualizer = {
   id: "particle-explosion",
   name: "Particle Explosion",
-  category: "Particles & Atmosphere",
+  category: "Particles",
   description:
     "Every beat detonates a burst of glowing sparks that fly outward and fade into the dark.",
   controls: [...COLOR_CONTROLS, ...APPEARANCE, ...ANIMATION],
@@ -149,7 +149,7 @@ interface OrbitState {
 const orbitingField: Visualizer = {
   id: "orbiting-particle-field",
   name: "Orbiting Particle Field",
-  category: "Particles & Atmosphere",
+  category: "Particles",
   description:
     "Hundreds of particles orbit a luminous core on tilted ellipses, pulsing outward with the bass.",
   controls: [...COLOR_CONTROLS, ...APPEARANCE, ...ANIMATION],
@@ -221,7 +221,8 @@ interface NebulaState {
 const cosmicNebula: Visualizer = {
   id: "cosmic-audio-nebula",
   name: "Cosmic Audio Nebula",
-  category: "Particles & Atmosphere",
+  tier: "premium",
+  category: "Ambient & Atmospheric",
   description:
     "Layered nebula clouds drift and swell while a dense starfield twinkles through the haze.",
   controls: [...COLOR_CONTROLS, ...APPEARANCE, ...ANIMATION],
@@ -304,7 +305,7 @@ interface StarfieldState {
 const starfield: Visualizer = {
   id: "starfield-energy-pulse",
   name: "Starfield Energy Pulse",
-  category: "Particles & Atmosphere",
+  category: "Particles",
   description:
     "Warp-speed starfield: stars streak past faster as the music gets louder, bursting on beats.",
   controls: [...COLOR_CONTROLS, ...APPEARANCE, ...ANIMATION],
@@ -379,7 +380,7 @@ const starfield: Visualizer = {
 const fluidWaves: Visualizer = {
   id: "fluid-sound-waves",
   name: "Fluid Sound Waves",
-  category: "Particles & Atmosphere",
+  category: "Ambient & Atmospheric",
   description:
     "Translucent sine surfaces glide over each other like slow-moving liquid light.",
   controls: [...COLOR_CONTROLS, ...APPEARANCE, ...ANIMATION],
@@ -441,7 +442,8 @@ interface AuroraState {
 const auroraSpectrum: Visualizer = {
   id: "aurora-spectrum",
   name: "Aurora Spectrum",
-  category: "Particles & Atmosphere",
+  tier: "premium",
+  category: "Ambient & Atmospheric",
   description:
     "Vertical aurora curtains shimmer and ripple across the sky, driven band by band.",
   controls: [...COLOR_CONTROLS, ...APPEARANCE, ...ANIMATION],

@@ -63,7 +63,7 @@ function smoothClosedPath(
 const audioGeometry: Visualizer = {
   id: "audio-reactive-geometry",
   name: "Audio Reactive Geometry",
-  category: "Geometric & Abstract",
+  category: "Geometric",
   description:
     "Nested morphing star-polygons whose vertices breathe with individual frequency bands.",
   controls: [...COLOR_CONTROLS, ...APPEARANCE, ...ANIMATION],
@@ -118,7 +118,7 @@ const audioGeometry: Visualizer = {
 const polygonSpectrum: Visualizer = {
   id: "rotating-polygon-spectrum",
   name: "Rotating Polygon Spectrum",
-  category: "Geometric & Abstract",
+  category: "Geometric",
   description:
     "Crisp rotating polygons: every side pushes outward with its band, creating a spinning beveled shield.",
   controls: [...COLOR_CONTROLS, ...APPEARANCE, ...ANIMATION],
@@ -188,7 +188,7 @@ interface GridState {
 const audioGrid: Visualizer = {
   id: "audio-reactive-grid",
   name: "Audio Reactive Grid",
-  category: "Geometric & Abstract",
+  category: "Geometric",
   description:
     "A perspective wireframe terrain rolls toward the viewer, its ridges lifted by the frequency spectrum.",
   controls: [...COLOR_CONTROLS, ...APPEARANCE, ...ANIMATION],
@@ -272,7 +272,7 @@ interface LiquidState {
 const liquidShapes: Visualizer = {
   id: "liquid-morphing-shapes",
   name: "Liquid Morphing Shapes",
-  category: "Geometric & Abstract",
+  category: "Geometric",
   description:
     "Metaball-like blobs of light merge and split as bass swells them - liquid colour in motion.",
   controls: [...COLOR_CONTROLS, ...APPEARANCE, ...ANIMATION],
@@ -352,7 +352,7 @@ interface PulseState {
 const pulseRings: Visualizer = {
   id: "geometric-pulse-rings",
   name: "Geometric Pulse Rings",
-  category: "Geometric & Abstract",
+  category: "Geometric",
   description:
     "Expanding polygonal rings spawn on every beat and dissolve as they fly outward.",
   controls: [...COLOR_CONTROLS, ...APPEARANCE, ...ANIMATION],
@@ -436,7 +436,7 @@ const pulseRings: Visualizer = {
 const displacementField: Visualizer = {
   id: "frequency-displacement-field",
   name: "Frequency Displacement Field",
-  category: "Geometric & Abstract",
+  category: "Experimental",
   description:
     "A field of short segments aligned by the spectrum's energy flow, like filings around a magnet.",
   controls: [...COLOR_CONTROLS, ...APPEARANCE, ...ANIMATION],

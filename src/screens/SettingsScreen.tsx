@@ -11,6 +11,7 @@ import {
   Slider,
 } from "../design-system/controls";
 import { confirmAction, createDirAll, deletePath, listDir, revealInFinder } from "../projects/api";
+import { entitlementsSummary } from "../licensing/entitlements";
 import type { AppSettings } from "../types";
 
 export function SettingsScreen(): React.ReactElement {
@@ -182,7 +183,7 @@ export function SettingsScreen(): React.ReactElement {
             onClick={() => void project.writeRecovery()}
             title="Write an immediate autosave snapshot"
           >
-            Write recovery snapshot now
+            Create recovery snapshot
           </button>
           <button
             className="btn small ghost"
@@ -195,26 +196,65 @@ export function SettingsScreen(): React.ReactElement {
       </Section>
 
       <Section title="About">
+        <div style={{ marginBottom: 12 }}>
+          <div style={{ fontSize: 16, fontWeight: 800 }}>ChankArts Audio Visualizer</div>
+          <div className="muted" style={{ marginTop: 2 }}>
+            Feel the Sound. See the Music.
+          </div>
+        </div>
         <table className="settings-table">
           <tbody>
             <tr>
-              <td>Application</td>
-              <td>ChankArts Audio Visualizer 0.1.0</td>
+              <td>Version</td>
+              <td>0.3.0</td>
             </tr>
             <tr>
-              <td>Tagline</td>
-              <td>Feel the Sound. See the Music.</td>
+              <td>Developed by</td>
+              <td>ChankArts Digital Labs</td>
+            </tr>
+            <tr>
+              <td>Website</td>
+              <td>https://www.chankarts.com</td>
+            </tr>
+            <tr>
+              <td>Contact</td>
+              <td>chankarts.official@gmail.com</td>
+            </tr>
+            <tr>
+              <td>Edition</td>
+              <td>{entitlementsSummary()}</td>
             </tr>
             <tr>
               <td>Network use</td>
               <td>None - fully offline, no accounts, no telemetry</td>
             </tr>
             <tr>
-              <td>Decoding</td>
-              <td>Symphonia (bundled) + system audio engine fallback</td>
+              <td>Made in</td>
+              <td>India 🇮🇳</td>
             </tr>
           </tbody>
         </table>
+        <div
+          className="muted"
+          style={{ marginTop: 12, paddingTop: 12, borderTop: "1px solid var(--border-soft)" }}
+        >
+          © 2026 Chanakya Shukla. All Rights Reserved.
+        </div>
+
+        <div className="section-title" style={{ marginTop: 16 }}>Legal Notices &amp; Third-Party Licences</div>
+        <div className="muted">
+          This application includes third-party components that remain under
+          their own licences and are not owned by ChankArts:
+          <br />· <b>FFmpeg</b> (bundled video encoder, separate process) -
+          GNU General Public License; full texts and source availability in{" "}
+          <i>THIRD_PARTY_NOTICES.md</i> / <i>tools/ffmpeg-licenses/</i>.
+          <br />· <b>Symphonia</b> audio decoder - Mozilla Public License 2.0.
+          <br />· <b>Tauri, React, Vite, zustand, TypeScript</b> - MIT / Apache
+          licenses.
+          <br />Fonts are system fonts; no third-party fonts are bundled. No
+          third-party logos, advertisements or promotional links appear in this
+          application. Full details: THIRD_PARTY_NOTICES.md.
+        </div>
       </Section>
     </div>
   );

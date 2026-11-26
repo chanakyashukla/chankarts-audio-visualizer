@@ -1196,3 +1196,132 @@ table.settings-table td:first-child {
   background: rgba(7, 9, 15, 0.72);
   color: var(--text-2);
 }
+
+/* ==================== export spec card (ChankArts) ==================== */
+
+.export-spec {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  background: var(--surface-2);
+  padding: 12px 14px;
+  margin-bottom: 14px;
+}
+
+.export-spec-title {
+  font-size: 10.5px;
+  letter-spacing: 1.8px;
+  text-transform: uppercase;
+  font-weight: 700;
+  background: linear-gradient(92deg, var(--accent), var(--accent-2));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  margin-bottom: 8px;
+}
+
+.export-spec-grid {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 16px;
+  font-size: 11.5px;
+}
+
+.export-spec-grid span {
+  color: var(--text-3);
+}
+
+.export-spec-grid b {
+  color: var(--text-1);
+  font-weight: 600;
+}
+
+/* =================== lyrics studio layout repair =================== */
+
+.lyrics-layout {
+  grid-template-rows: minmax(220px, 42%) 1fr;
+  gap: 0;
+}
+
+.timeline-toolbar {
+  gap: 12px;
+  padding: 10px 16px;
+  min-height: 44px;
+  box-sizing: border-box;
+}
+
+.timeline-toolbar .btn,
+.timeline-toolbar .chip {
+  flex-shrink: 0;
+}
+
+.timeline-toolbar .hint {
+  margin-top: 0;
+  margin-left: auto;
+  text-align: right;
+  max-width: 420px;
+}
+
+.lyrics-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+}
+
+.lyrics-panel .panel-body {
+  flex: 1;
+  min-height: 0;
+}
+
+.lyric-row {
+  gap: 10px;
+  padding: 8px 10px;
+}
+
+.lyric-row .icon-btn {
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+}
+
+.lyric-row .stamp {
+  flex-shrink: 0;
+  width: 64px;
+}
+
+.lyric-list {
+  gap: 8px;
+}
+
+.panel-header + .panel-body {
+  padding-top: 8px;
+}
+
+.lyrics-studio-toolbar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+@media (max-width: 1280px) {
+  .workspace {
+    grid-template-columns: 240px 1fr 288px;
+  }
+
+  .timeline-toolbar .hint {
+    display: none;
+  }
+}
+
+@media (max-width: 1100px) {
+  .workspace {
+    grid-template-columns: 216px 1fr 264px;
+  }
+
+  .export-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+}

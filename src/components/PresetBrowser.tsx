@@ -12,6 +12,8 @@ import {
 import { drawPresetThumbnail } from "./Stage";
 import { useAppStore } from "../state/app";
 import { useProjectStore } from "../state/project";
+import { isPremiumVisualizer } from "../visualizers/registry";
+import { hasEntitlement } from "../licensing/entitlements";
 import type { Aspect, Visualizer, VisualizerCategory } from "../types";
 
 const ASPECT_FILTERS: { value: Aspect | "all"; label: string }[] = [
@@ -55,6 +57,23 @@ function PresetCard(props: {
     >
       <canvas ref={canvasRef} width={size.w} height={size.h} style={{ height: "auto" }} />
       <div className="aspects">
+        {isPremiumVisualizer(props.visualizer) ? (
+          <span
+            className="aspect-dot"
+            style={{
+              color: hasEntitlement("premiumVisualizers") ? "var(--success)" : "var(--warning)",
+              letterSpacing: 0.8,
+              fontWeight: 700,
+            }}
+            title={
+              hasEntitlement("premiumVisualizers")
+                ? "Premium visualizer - included in your licence"
+                : "Premium visualizer - preview freely, export requires a licence"
+            }
+          >
+            {hasEntitlement("premiumVisualizers") ? "★ PREMIUM" : "🔒 PREMIUM"}
+          </span>
+        ) : null}
         {aspects.map((a) => (
           <span key={a} className="aspect-dot">
             {a === "landscape" ? "16:9" : a === "portrait" ? "9:16" : "1:1"}
