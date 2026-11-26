@@ -5,8 +5,11 @@ import { describe, expect, it } from "vitest";
 import {
   CATEGORIES,
   allVisualizers,
+  browseVisualizers,
   defaultVisualizer,
   searchVisualizers,
+  supportsAspect,
+  visualizerAspects,
   visualizerById,
   visualizersByCategory,
 } from "../src/visualizers/registry";
@@ -28,17 +31,43 @@ function makeEnv(time: number): RenderEnv {
 }
 
 describe("visualizer registry", () => {
-  it("contains at least 30 visualizers with unique ids", () => {
+  it("contains at least 50 visualizers with unique ids", () => {
     const all = allVisualizers();
-    expect(all.length).toBeGreaterThanOrEqual(30);
+    expect(all.length).toBeGreaterThanOrEqual(50);
     const ids = new Set(all.map((v) => v.id));
     expect(ids.size).toBe(all.length);
   });
 
-  it("covers every category with 6 presets", () => {
+  it("covers every category with at least 6 presets", () => {
     for (const category of CATEGORIES) {
-      expect(visualizersByCategory(category).length).toBe(6);
+      expect(visualizersByCategory(category).length).toBeGreaterThanOrEqual(6);
     }
+  });
+
+  it("has at least 8 dedicated portrait and 8 dedicated square designs", () => {
+    const all = allVisualizers();
+    const portraitOnly = all.filter(
+      (v) => visualizerAspects(v).length === 1 && visualizerAspects(v)[0] === "portrait",
+    );
+    const squareOnly = all.filter(
+      (v) => visualizerAspects(v).length === 1 && visualizerAspects(v)[0] === "square",
+    );
+    expect(portraitOnly.length).toBeGreaterThanOrEqual(8);
+    expect(squareOnly.length).toBeGreaterThanOrEqual(8);
+  });
+
+  it("aspect filtering works", () => {
+    const all = allVisualizers();
+    const forPortrait = browseVisualizers({ aspect: "portrait" });
+    const forSquare = browseVisualizers({ aspect: "square" });
+    expect(forPortrait.length).toBeGreaterThan(all.length / 2);
+    expect(forSquare.length).toBeGreaterThan(all.length / 2);
+    for (const v of all) {
+      expect(supportsAspect(v, "all")).toBe(true);
+    }
+    const vis = visualizerById("portrait-frequency-waterfall");
+    expect(vis).toBeTruthy();
+    expect(supportsAspect(vis!, "landscape")).toBe(false);
   });
 
   it("search finds visualizers by name, description and category", () => {
