@@ -10,6 +10,8 @@ import { usePlayerStore } from "../state/player";
 import { audioEngine } from "../audio/engine";
 import { Transport } from "../components/Transport";
 import { HomeScreen } from "../screens/HomeScreen";
+import { LiveStudio } from "../screens/LiveStudio";
+import { useLiveStore } from "../live/store";
 import { VisualizerStudio } from "../screens/VisualizerStudio";
 import { LyricsStudio, tapSyncAtPlayhead } from "../screens/LyricsStudio";
 import { PresetsScreen } from "../screens/PresetsScreen";
@@ -31,6 +33,7 @@ import { invoke } from "@tauri-apps/api/core";
 const NAV: { id: AppView; label: string }[] = [
   { id: "home", label: "Home" },
   { id: "visualizer", label: "Visualizer Studio" },
+  { id: "live", label: "Live Performance" },
   { id: "lyrics", label: "Lyrics Studio" },
   { id: "presets", label: "My Presets" },
   { id: "projects", label: "My Projects" },
@@ -213,6 +216,20 @@ export function AppShell(): React.ReactElement {
       } else if (e.key.toLowerCase() === "h") {
         e.preventDefault();
         setRightCollapsed((c) => !c);
+      } else if (useAppStore.getState().view === "live") {
+        const live = useLiveStore.getState();
+        if (e.key.toLowerCase() === "b") {
+          e.preventDefault();
+          live.toggleBlackout();
+        } else if (e.code === "Space") {
+          e.preventDefault();
+          live.toggleFreeze();
+        } else if (e.key.toLowerCase() === "n" || e.key.toLowerCase() === "p") {
+          e.preventDefault();
+          window.dispatchEvent(
+            new CustomEvent("chankarts:live-preset", { detail: e.key.toLowerCase() === "n" ? 1 : -1 }),
+          );
+        }
       }
     };
     window.addEventListener("keydown", onKey);
@@ -281,6 +298,10 @@ export function AppShell(): React.ReactElement {
             setLeftCollapsed={setLeftCollapsed}
             setRightCollapsed={setRightCollapsed}
           />
+        ) : view === "live" ? (
+          <div className="center" style={{ gridColumn: "1 / -1" }}>
+            <LiveStudio />
+          </div>
         ) : view === "lyrics" ? (
           <LyricsStudio
             selectedLineId={lyricsSelectedId}

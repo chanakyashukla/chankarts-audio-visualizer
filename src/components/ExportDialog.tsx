@@ -20,6 +20,7 @@ import { formatTime } from "../utils/format";
 import { visualizerById, isPremiumVisualizer } from "../visualizers/registry";
 import { hasEntitlement } from "../licensing/entitlements";
 import { usePremiumUI } from "../licensing/premium-ui";
+import { useLiveStore } from "../live/store";
 import { drawLyrics } from "../lyrics/render";
 import { getMedia } from "../media/images";
 
@@ -80,6 +81,7 @@ export function ExportDialog(props: { onClose: () => void }): React.ReactElement
     if (dir) void diskFreeBytes(dir).then(setFreeSpace, () => setFreeSpace(0));
   }, []);
 
+  const liveRunning = useLiveStore((s) => s.running);
   const resolution = RESOLUTIONS[aspect];
   const sizeEstimate = estimateSizeBytes(duration || 180, exp.quality, exp.width, exp.height);
   const targetDir = exp.outputDirectory ?? paths?.projects ?? "";
@@ -342,14 +344,28 @@ export function ExportDialog(props: { onClose: () => void }): React.ReactElement
 
         <div className="row" style={{ marginTop: 18 }}>
           {!running && !resultPath ? (
-            <button
-              className="btn primary"
-              onClick={() => void startExport()}
-              disabled={diskWarning || !project.audio}
-              title={!project.audio ? "Import audio first" : "Start rendering"}
-            >
-              Start Export
-            </button>
+            <>
+              <button
+                className="btn primary"
+                onClick={() => void startExport()}
+                disabled={diskWarning || !project.audio || liveRunning}
+                title={
+                  liveRunning
+                    ? "Stop Live Performance Mode before exporting a video"
+                    : !project.audio
+                      ? "Import audio first"
+                      : "Start rendering"
+                }
+              >
+                Start Export
+              </button>
+              {liveRunning ? (
+                <div className="hint" style={{ color: "var(--warning)" }}>
+                  Live Performance Mode is running - stop it before exporting a
+                  video (export stays disabled while live).
+                </div>
+              ) : null}
+            </>
           ) : null}
           {running ? (
             <button className="btn danger" onClick={cancel} disabled={cancelled}>

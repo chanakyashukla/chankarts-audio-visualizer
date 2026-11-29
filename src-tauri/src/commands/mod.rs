@@ -2,6 +2,7 @@ use tauri::State;
 
 use crate::audio::import::{self, ImportedAudio};
 use crate::export::{self, ExportResult, ExportStartConfig, ExportState};
+use crate::live::{self, LiveCaptureConfig, LiveDeviceInfo, LiveState};
 use crate::filesystem::ops::{self, DirEntryInfo, FileInfo};
 use crate::project;
 use crate::state::{AppPaths, AppState};
@@ -246,4 +247,44 @@ pub fn dev_entitlements() -> std::collections::HashMap<String, bool> {
         }
     }
     map
+}
+
+/* --------------------------- live performance --------------------------- */
+
+#[tauri::command]
+pub fn live_list_devices() -> Result<Vec<LiveDeviceInfo>, String> {
+    live::list_devices()
+}
+
+#[tauri::command]
+pub fn live_start_capture(
+    app: tauri::AppHandle,
+    state: State<'_, LiveState>,
+    config: LiveCaptureConfig,
+) -> Result<serde_json::Value, String> {
+    let (device, channels, sample_rate) = live::start_capture(app, &state, config)?;
+    Ok(serde_json::json!({
+        "device": device,
+        "channels": channels,
+        "sampleRate": sample_rate,
+    }))
+}
+
+#[tauri::command]
+pub fn live_stop_capture(state: State<'_, LiveState>) -> Result<(), String> {
+    live::stop_capture(&state)
+}
+
+#[tauri::command]
+pub fn live_status(state: State<'_, LiveState>) -> Result<serde_json::Value, String> {
+    let guard = state.0.lock().map_err(|_| "live state poisoned".to_string())?;
+    Ok(match guard.as_ref() {
+        Some(session) => serde_json::json!({
+            "running": true,
+            "device": session.device_name,
+            "channels": session.channels,
+            "sampleRate": session.sample_rate,
+        }),
+        None => serde_json::json!({ "running": false }),
+    })
 }

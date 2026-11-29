@@ -35,6 +35,25 @@ artwork is original ChankArts content).
 8. **Export video** - pick landscape/portrait/square, resolution, quality and
    frame rate, then Start Export.
 
+## 2b. Live Performance Mode
+
+Turn live music into real-time visuals - for gigs, rehearsals, DJs, events
+and music schools. Home → **● LIVE PERFORMANCE**:
+
+1. Connect a microphone or USB audio interface (a stereo line feed from a
+   mixing console gives the cleanest signal).
+2. Pick the input in **Input**, watch the meter and calibrate the noise
+   floor.
+3. Pick a visualizer and tune the live response.
+4. Choose the projector display and **Open projector output** - your laptop
+   keeps the control panel while the screen shows visuals only.
+5. Use **Blackout** (B), **Freeze** (Space) and Live Scenes during the show.
+
+Full guide: LIVE_PERFORMANCE.md. Live audio is never recorded or uploaded.
+
+**Safety:** never connect speaker/amplifier outputs to line or microphone
+inputs - use line-level outputs or a DI box.
+
 ## 3. Lyrics Studio (optional)
 
 You can make a professional visualizer without lyrics. If you want them:
@@ -78,6 +97,9 @@ See LICENSING.md for details. There are no subscriptions or accounts.
 | H | Hide/show inspector |
 | ← / → | Seek 5 s (Shift = 1 s) |
 | Cmd/Ctrl + S | Save project |
+| B | Live: blackout toggle |
+| Space (live) | Live: freeze visuals |
+| N / P | Live: next / previous visualizer |
 
 ## 8. Troubleshooting
 

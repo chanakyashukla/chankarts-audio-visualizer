@@ -72,6 +72,16 @@ export function HomeScreen(): React.ReactElement {
           <button className="btn primary" onClick={() => void onImport()}>
             Import music
           </button>
+          <button
+            className="btn"
+            style={{
+              background: "linear-gradient(135deg, #ff2d95, #7a5cff)",
+              borderColor: "transparent",
+            }}
+            onClick={() => app.setView("live")}
+          >
+            ● LIVE PERFORMANCE
+          </button>
           <button className="btn" onClick={() => void onOpen()}>
             Open project
           </button>
@@ -150,6 +160,17 @@ export function HomeScreen(): React.ReactElement {
       </div>
 
       <div className="grid-3">
+        <div
+          className="card"
+          style={{ borderColor: "rgba(255,45,147,0.5)", cursor: "pointer" }}
+          onClick={() => app.setView("live")}
+        >
+          <h3>● Live Performance</h3>
+          <div className="muted">
+            Turn your live music into real-time visuals. Connect an audio
+            source, choose your visualizer and project directly onto a screen.
+          </div>
+        </div>
         <div className="card">
           <h3>{stats.total} visualizers</h3>
           <div className="muted">

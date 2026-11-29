@@ -1,6 +1,7 @@
 pub mod audio;
 pub mod commands;
 pub mod export;
+pub mod live;
 pub mod filesystem;
 pub mod project;
 pub mod state;
@@ -16,6 +17,7 @@ pub fn run() {
             paths: paths.clone(),
         })
         .manage(export::ExportState::default())
+        .manage(live::LiveState::default())
         .invoke_handler(tauri::generate_handler![
             commands::resolve_paths,
             commands::import_audio,
@@ -43,6 +45,10 @@ pub fn run() {
             commands::generate_sample_audio,
             commands::selftest_requested,
             commands::dev_entitlements,
+            commands::live_list_devices,
+            commands::live_start_capture,
+            commands::live_stop_capture,
+            commands::live_status,
         ])
         .setup(move |_app| {
             filesystem::ops::append_log(&paths, "Application started");

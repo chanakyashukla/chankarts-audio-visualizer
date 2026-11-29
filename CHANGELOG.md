@@ -2,6 +2,43 @@
 
 All notable changes to ChankArts Audio Visualizer.
 
+## [0.5.0] - 2026-11-29
+
+### Added
+- **LIVE PERFORMANCE MODE** - turn live music into real-time visuals with no
+  song file, no export and no internet:
+  - Native audio capture (CPAL / CoreAudio / WASAPI) with dynamic device
+    enumeration, mono/stereo selection, 44.1/48 kHz negotiation and
+    honest device-disconnect warnings (never silent switching).
+  - Real-time DSP outside the audio callback: RT-safe ring buffer, windowed
+    FFT (2048), 64 log-spaced bands, RMS/peak, spectral centroid/flux,
+    transient + beat detection with BPM, clipping and noise-floor tracking.
+  - Live visual response controls: sensitivity, gain, bass/mid/treble
+    response, beat sensitivity, smoothing, attack/release, motion, noise
+    gate + threshold with one-click calibration, and reduced-flash visual
+    safety mode.
+  - All 66 visualizers run from live input through the shared composition
+    renderer (premium gating respected).
+  - **Projector output**: a separate chrome-less window that can be opened
+    fullscreen on any detected display (laptop keeps the control panel),
+    with instant **Blackout**, **Freeze/Resume**, Esc/B/Space/N/P shortcuts,
+    cursor auto-hide and graceful disconnection handling.
+  - **Live Scenes**: save and hot-swap prepared looks (visualizer, colours,
+    response profile) mid-show, stored as reusable content.
+  - 5-step **Live Setup Wizard** (input, signal test, display, visualizer,
+    go live) with skip and reopen from the studio.
+  - Performance presets (Performance / Balanced / High Quality).
+  - Live Performance entry on Home with dedicated Live Studio.
+  - Privacy: live audio is analysed on-device only - never recorded, saved
+    or uploaded. Microphone access is requested only when live mode starts
+    (macOS usage description configured).
+  - Export is disabled while live mode is active (predictable resources).
+
+### Testing
+- 7 Rust DSP tests (sine RMS/peak accuracy, bass/treble placement, spectral
+  centroid, clipping, 120 BPM pulse-train detection, silence) + 9 live
+  engine/scene tests; all previous suites intact (102 frontend + 22 Rust).
+
 ## [0.4.0] - 2026-11-26
 
 ### Added

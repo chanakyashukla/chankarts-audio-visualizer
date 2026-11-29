@@ -35,6 +35,10 @@ TypeScript and Rust.
   with autosave, crash recovery and format migration.
 - **Portable mode**: the application, projects, presets, caches and bundled
   encoder travel together (see [PORTABILITY.md](PORTABILITY.md)).
+- **Live Performance Mode**: connect a microphone or audio interface and
+  project real-time audio-reactive visuals onto any screen - with a clean
+  projector output window, blackout/freeze controls and live scenes
+  (see [LIVE_PERFORMANCE.md](LIVE_PERFORMANCE.md)).
 - **Fully offline**: no accounts, no cloud, no telemetry, no network calls.
 
 ## The interface
@@ -43,6 +47,7 @@ TypeScript and Rust.
 |------|----------|
 | Home | Quick actions, recovery, recent projects |
 | Visualizer Studio | Media/preset panel (collapsible) · large preview with aspect switching, zoom, hide-controls, fullscreen · tabbed inspector (Visualizer / Artwork / Branding) · export dialog |
+| Live Performance | Live input setup, meters, live visual response, projector output, blackout/freeze, live scenes |
 | Lyrics Studio | Live combined preview + timeline + lyric editor |
 | My Presets | Saved visualizer presets and colour themes |
 | My Projects | Open, save, collect media, project folder browser |

@@ -35,8 +35,9 @@ function detectPlatform(): PlatformId {
   const tauriPlatform =
     (globalThis as unknown as { __TAURI_OS_PLUGIN_INTERNALS__?: { platform: string } })
       .__TAURI_OS_PLUGIN_INTERNALS__?.platform;
-  const raw = (tauriPlatform ?? navigator.platform ?? "").toLowerCase();
-  const ua = navigator.userAgent.toLowerCase();
+  const nav = typeof navigator === "undefined" ? undefined : navigator;
+  const raw = (tauriPlatform ?? nav?.platform ?? "").toLowerCase();
+  const ua = nav?.userAgent.toLowerCase() ?? "";
   if (raw.includes("mac") || ua.includes("mac os")) return "macos";
   if (raw.includes("win") || ua.includes("windows")) return "windows";
   if (ua.includes("android")) return "android";
@@ -58,11 +59,11 @@ export const platform: PlatformCapabilities = {
   nativeFilePickers: true,
   shareSheet: PLATFORM === "ios" || PLATFORM === "android",
   photoLibraryExport: PLATFORM === "ios" || PLATFORM === "android",
-  touch: PLATFORM === "ios" || PLATFORM === "android" || navigator.maxTouchPoints > 1,
+  touch: PLATFORM === "ios" || PLATFORM === "android" || (typeof navigator !== "undefined" && navigator.maxTouchPoints > 1),
 };
 
 export function isMobileUI(): boolean {
-  return platform.isMobile || window.innerWidth < 760;
+  return platform.isMobile || (typeof window !== "undefined" && window.innerWidth < 760);
 }
 
 /** Human-readable platform name for the About screen. */

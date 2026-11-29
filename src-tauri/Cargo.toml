@@ -37,3 +37,7 @@ symphonia = { version = "0.5.4", default-features = false, features = [
   "wav",
 ] }
 fs4 = "0.12"
+# Live Performance Mode: native audio input + FFT analysis
+cpal = "0.15"
+rustfft = "6"
+rtrb = "0.3"

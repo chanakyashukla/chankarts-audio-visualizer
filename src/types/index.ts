@@ -528,6 +528,7 @@ export interface ColorTheme {
 export type AppView =
   | "home"
   | "visualizer"
+  | "live"
   | "lyrics"
   | "presets"
   | "projects"
