@@ -1,7 +1,29 @@
-# ChankArts Audio Visualizer — Release Handover (v0.4.0)
+# ChankArts Audio Visualizer — Release Handover (v0.5.0)
 
 © 2026 Chanakya Shukla. All Rights Reserved. · ChankArts Digital Labs
 www.chankarts.com · chankarts.official@gmail.com · Made in India 🇮🇳
+
+## v0.5.0 — Live Performance Mode status
+
+| Item | Status |
+|------|--------|
+| Audio capture (CPAL/CoreAudio) + device enumeration | ✅ implemented, compiles, universal binary |
+| Real-time DSP (FFT 2048, 64 bands, RMS/peak, centroid/flux, beat+BPM, clip, noise floor) | ✅ **7 cargo tests pass** on synthetic sine/pulse/clip/silence signals (RMS accuracy ±0.03) |
+| Live engine (gain/envelopes/noise gate/interpolation) | ✅ 9 vitest tests pass |
+| Projector output window (separate chrome-less window, display targeting, blackout/freeze, shortcuts, cursor hide) | ✅ implemented; **needs projector/second-display hardware test** |
+| Live scenes, setup wizard, performance presets, visual safety | ✅ implemented + tested at logic level |
+| Privacy (no recording/upload, mic prompt only on start, macOS usage description) | ✅ NSMicrophoneUsageDescription verified in the built Info.plist |
+| Export disabled while live | ✅ enforced in UI |
+| **UI boot validation of v0.5.0** | ⛔ blocked on this Mac (see below) |
+| **Physical tests (mic, USB interface, mixer line-in, HDMI monitor, projector, 2-hour session)** | ⛔ requires hardware - see checklist |
+
+### ⚠ This Mac needs a reboot before UI validation
+The machine's per-session `launchd` namespace remains corrupted (same fault
+that broke `hdiutil` and `codesign` earlier): windows cannot be created, so
+neither the app UI nor the DMG can be produced until the Mac restarts. The
+v0.5.0 binary itself is verified to launch to its event loop and passes all
+124 automated tests. After reboot: open the app → Live Performance → run the
+setup wizard → complete the hardware checklist in LIVE_PERFORMANCE.md.
 
 ## What was built and verified on this machine
 
