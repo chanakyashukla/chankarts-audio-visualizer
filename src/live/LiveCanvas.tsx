@@ -16,6 +16,8 @@ export function LiveCanvas(props: {
 }): React.ReactElement {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  // stateful visualizers (particles, rings, ...) need their own state
+  const stateRef = useRef<{ id: string | null; state: unknown }>({ id: null, state: undefined });
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -54,31 +56,39 @@ export function LiveCanvas(props: {
       } else if (!live.freeze) {
         const media = getMedia();
         const frame = liveEngine.captureFrame();
-        renderComposition(
-          ctx,
-          layerCtx,
-          frame,
-          {
-            visualizer: visualizerById(project.visualizerId),
-            visState: undefined,
-            settings: project.settings,
-            artwork: project.composition.artwork,
-            logo: project.composition.logo,
-            text: project.composition.text,
-            lyrics: null,
-            lyricRenderer: drawLyrics,
-            media,
-          },
-          {
-            width: canvas.width,
-            height: canvas.height,
-            time: performance.now() / 1000,
-            dt: 1 / 60,
-            beat: frame.beat.pulse,
-            quality: props.quality ?? "high",
-            media,
-          },
-        );
+        const vis = visualizerById(project.visualizerId);
+        if (vis && stateRef.current.id !== vis.id) {
+          stateRef.current = { id: vis.id, state: vis.createState ? vis.createState() : {} };
+        }
+        try {
+          renderComposition(
+            ctx,
+            layerCtx,
+            frame,
+            {
+              visualizer: vis,
+              visState: stateRef.current.state,
+              settings: project.settings,
+              artwork: project.composition.artwork,
+              logo: project.composition.logo,
+              text: project.composition.text,
+              lyrics: null,
+              lyricRenderer: drawLyrics,
+              media,
+            },
+            {
+              width: canvas.width,
+              height: canvas.height,
+              time: performance.now() / 1000,
+              dt: 1 / 60,
+              beat: frame.beat.pulse,
+              quality: props.quality ?? "high",
+              media,
+            },
+          );
+        } catch {
+          // never let one renderer error kill the live loop
+        }
       }
       raf = requestAnimationFrame(loop);
     };

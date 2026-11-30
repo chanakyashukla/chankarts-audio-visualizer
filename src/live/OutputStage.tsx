@@ -131,6 +131,7 @@ export function LiveOutputStage(): React.ReactElement {
     resize();
 
     let frozenFrame = false;
+    const stateRef: { id: string | null; state: unknown } = { id: null, state: undefined };
     const loop = () => {
       if (disposed) return;
       if (control.blackout) {
@@ -140,6 +141,10 @@ export function LiveOutputStage(): React.ReactElement {
       } else if (!control.freeze) {
         const snap = snapshot.current;
         const vis = visualizerById(snap.visualizerId);
+        if (vis && stateRef.id !== vis.id) {
+          stateRef.id = vis.id;
+          stateRef.state = vis.createState ? vis.createState() : {};
+        }
         const frame = liveEngine.captureFrame();
         const env: RenderEnv = {
           width: canvas.width,
@@ -150,9 +155,9 @@ export function LiveOutputStage(): React.ReactElement {
           quality: "high",
           media: getMedia(),
         };
-        renderComposition(ctx, layerCtx, frame, {
+        try { renderComposition(ctx, layerCtx, frame, {
           visualizer: vis,
-          visState: undefined,
+          visState: stateRef.state,
           settings: snap.settings,
           artwork: snap.artwork,
           logo: snap.logo,
@@ -160,7 +165,7 @@ export function LiveOutputStage(): React.ReactElement {
           lyrics: null,
           lyricRenderer: drawLyrics,
           media: getMedia(),
-        }, env);
+        }, env); } catch { /* keep the stage alive */ }
         frozenFrame = true;
       }
       // freeze keeps the last rendered frame on screen

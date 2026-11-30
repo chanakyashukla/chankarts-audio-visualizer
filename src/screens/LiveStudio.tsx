@@ -12,8 +12,9 @@ import { broadcastComposition } from "../live/OutputStage";
 import { LiveCanvas } from "../live/LiveCanvas";
 import { ThisScreenFullscreen } from "../live/ThisScreenFullscreen";
 import { labelDisplay, hasExternalDisplay } from "../live/output";
-import { visualizerById, browseVisualizers } from "../visualizers/registry";
+import { visualizerById, browseVisualizers, CATEGORIES } from "../visualizers/registry";
 import { isPremiumVisualizer } from "../visualizers/registry";
+import type { VisualizerCategory } from "../types";
 import { Slider, CheckRow, SelectField, Section } from "../design-system/controls";
 
 /* ------------------------------- meters ------------------------------- */
@@ -214,6 +215,7 @@ export function LiveStudio(): React.ReactElement {
   const [displays, setDisplays] = useState<DisplayInfo[]>([]);
   const [wizardOpen, setWizardOpen] = useState(false);
   const [sceneName, setSceneName] = useState("");
+  const [pickerCat, setPickerCat] = useState<VisualizerCategory | "all">("all");
   const liveRef = useRef(live);
   liveRef.current = live;
 
@@ -378,16 +380,79 @@ export function LiveStudio(): React.ReactElement {
         <div className="card">
           <h3>Visualizer</h3>
           <div className="row">
-            <button className="btn small ghost" onClick={() => nextPreset(-1)} title="Previous preset">
+            <button className="btn small ghost" onClick={() => nextPreset(-1)} title="Previous preset (P)">
               ◀ Prev
             </button>
-            <button className="btn small ghost" onClick={() => nextPreset(1)} title="Next preset">
+            <button className="btn small ghost" onClick={() => nextPreset(1)} title="Next preset (N)">
               Next ▶
             </button>
             <button className="btn small ghost" onClick={randomPreset}>
               🎲 Random
             </button>
+            <button
+              className={`btn small ${live.pinnedIds.includes(project.visualizerId) ? "primary" : "ghost"}`}
+              onClick={() => live.togglePin(project.visualizerId)}
+              title="Pin this visualizer for one-tap access during the show"
+            >
+              {live.pinnedIds.includes(project.visualizerId) ? "★ Pinned" : "☆ Pin"}
+            </button>
           </div>
+
+          {live.pinnedIds.length > 0 ? (
+            <div className="row wrap" style={{ margin: "8px 0", gap: 6 }}>
+              {live.pinnedIds.map((id) => {
+                const v = visualizerById(id);
+                return v ? (
+                  <span key={id} className={`chip${project.visualizerId === id ? " active" : ""}`}>
+                    <span
+                      style={{ cursor: "pointer" }}
+                      onClick={() => project.setVisualizerId(id)}
+                      title="Switch to this pinned visualizer"
+                    >
+                      {v.name}
+                    </span>
+                    <span
+                      style={{ cursor: "pointer", opacity: 0.7 }}
+                      onClick={() => live.togglePin(id)}
+                      title="Unpin"
+                    >
+                      ✕
+                    </span>
+                  </span>
+                ) : null;
+              })}
+            </div>
+          ) : null}
+
+          <details className="live-picker" open={false}>
+            <summary>Choose from all visualizers</summary>
+            <div className="row wrap" style={{ margin: "8px 0", gap: 6 }}>
+              {(["all", ...CATEGORIES] as const).map((cat) => (
+                <button
+                  key={cat}
+                  className={`chip${pickerCat === cat ? " active" : ""}`}
+                  onClick={() => setPickerCat(cat as VisualizerCategory | "all")}
+                >
+                  {cat === "all" ? "All" : cat.split(" ")[0]}
+                </button>
+              ))}
+            </div>
+            <div className="live-picker-list">
+              {browseVisualizers({
+                category: pickerCat === "all" ? undefined : pickerCat,
+              }).map((v) => (
+                <button
+                  key={v.id}
+                  className={`chip${project.visualizerId === v.id ? " active" : ""}`}
+                  onClick={() => project.setVisualizerId(v.id)}
+                  title={v.description}
+                >
+                  {v.name}
+                  {isPremiumVisualizer(v) ? " 🔒" : ""}
+                </button>
+              ))}
+            </div>
+          </details>
           <div style={{ margin: "10px 0" }}>
             <b>{vis?.name ?? "—"}</b>
             <div className="muted">{vis?.category}</div>

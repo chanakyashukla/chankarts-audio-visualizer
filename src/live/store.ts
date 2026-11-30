@@ -45,6 +45,7 @@ export interface LiveStore {
   thisScreenFullscreen: boolean;
   scenes: LiveScene[];
   activeSceneId: string | null;
+  pinnedIds: string[];
   wizardDone: boolean;
 
   refreshDevices: () => Promise<void>;
@@ -61,6 +62,7 @@ export interface LiveStore {
   setOpenOutput: (open: boolean) => void;
   setThisScreenFullscreen: (on: boolean) => void;
   saveScene: (name: string) => void;
+  togglePin: (id: string) => void;
   applyScene: (id: string) => void;
   deleteScene: (id: string) => void;
   setWizardDone: () => void;
@@ -88,6 +90,7 @@ export const useLiveStore = create<LiveStore>((set, get) => ({
   thisScreenFullscreen: false,
   scenes: [],
   activeSceneId: null,
+  pinnedIds: [],
   wizardDone: false,
 
   refreshDevices: async () => {
@@ -204,6 +207,19 @@ export const useLiveStore = create<LiveStore>((set, get) => ({
     void persistScenes(scenes);
   },
 
+  togglePin: (id) => {
+    const pinned = get().pinnedIds.includes(id)
+      ? get().pinnedIds.filter((x) => x !== id)
+      : [...get().pinnedIds, id];
+    set({ pinnedIds: pinned });
+    void workspacePaths().then((p) =>
+      writeTextFile(
+        joinPath(p.data, "live-settings.json"),
+        JSON.stringify({ wizardDone: get().wizardDone, pinnedIds: pinned }),
+      ),
+    );
+  },
+
   setWizardDone: () => {
     set({ wizardDone: true });
     void workspacePaths().then((p) =>
@@ -241,6 +257,18 @@ export async function loadLiveSettings(): Promise<boolean> {
     return raw.wizardDone === true;
   } catch {
     return false;
+  }
+}
+
+export async function loadPinnedIds(): Promise<string[]> {
+  try {
+    const p = await workspacePaths();
+    const raw = JSON.parse(await readTextFile(joinPath(p.data, "live-settings.json"))) as {
+      pinnedIds?: string[];
+    };
+    return Array.isArray(raw.pinnedIds) ? raw.pinnedIds : [];
+  } catch {
+    return [];
   }
 }
 
