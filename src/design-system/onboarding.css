@@ -568,25 +568,156 @@
 
 .live-screen {
   max-width: 1500px;
+  margin: 0 auto;
+  overflow-x: hidden;
+  box-sizing: border-box;
 }
 
+/* Responsive live workspace:
+   >=1280 three columns | 768-1279 two columns + full-width Display row |
+   <768 single column. minmax(0, ..) + min-width:0 prevents overflow. */
 .live-grid {
   display: grid;
-  grid-template-columns: 340px 1fr 360px;
+  grid-template-columns: minmax(0, 340px) minmax(0, 1fr) minmax(0, 360px);
   gap: 14px;
   align-items: start;
 }
 
-@media (max-width: 1280px) {
+.live-grid > .card {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.live-grid .row {
+  flex-wrap: wrap;
+}
+
+.live-grid input[type="text"],
+.live-grid input[type="number"],
+.live-grid select,
+.live-grid textarea {
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.live-grid .btn {
+  max-width: 100%;
+}
+
+@media (max-width: 1279px) {
   .live-grid {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .live-grid > .card:nth-child(3) {
+    grid-column: 1 / -1;
   }
 }
 
-@media (max-width: 860px) {
+@media (max-width: 767px) {
   .live-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
+
+  .live-grid > .card:nth-child(3) {
+    grid-column: auto;
+  }
+
+  .live-screen h2 {
+    font-size: 17px;
+  }
+}
+
+.live-display-primary {
+  border: 1px solid rgba(0, 229, 255, 0.35);
+  background: rgba(0, 229, 255, 0.06);
+  border-radius: 12px;
+  padding: 12px;
+}
+
+/* shared live canvas (preview + fullscreen) */
+.live-canvas-wrap {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #000;
+}
+
+.live-canvas-wrap canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* this-screen fullscreen mode */
+.this-screen-fs {
+  position: fixed;
+  inset: 0;
+  z-index: 97;
+  background: #000;
+}
+
+.fs-controls {
+  position: absolute;
+  bottom: 26px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(10, 12, 22, 0.82);
+  border: 1px solid var(--border);
+  backdrop-filter: blur(10px);
+  transition: opacity 0.25s ease;
+  z-index: 5;
+}
+
+.fs-controls.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.fs-btn {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: var(--surface-3);
+  color: var(--text-1);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 8px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.fs-btn:hover {
+  border-color: var(--accent);
+}
+
+.fs-btn.active {
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  border-color: transparent;
+  color: #fff;
+}
+
+/* compact live status strip (replaces the song transport while live) */
+.live-status-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 18px;
+  background: linear-gradient(180deg, var(--surface-1), var(--surface-2));
+  border-top: 1px solid var(--border);
+  min-height: 44px;
+  box-sizing: border-box;
 }
 
 .live-meter {

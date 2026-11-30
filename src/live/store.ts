@@ -42,6 +42,7 @@ export interface LiveStore {
   performancePreset: "performance" | "balanced" | "high";
   outputMonitorIndex: number;
   outputOpen: boolean;
+  thisScreenFullscreen: boolean;
   scenes: LiveScene[];
   activeSceneId: string | null;
   wizardDone: boolean;
@@ -58,6 +59,7 @@ export interface LiveStore {
   setPerformancePreset: (p: "performance" | "balanced" | "high") => void;
   setOutputMonitor: (index: number) => void;
   setOpenOutput: (open: boolean) => void;
+  setThisScreenFullscreen: (on: boolean) => void;
   saveScene: (name: string) => void;
   applyScene: (id: string) => void;
   deleteScene: (id: string) => void;
@@ -83,6 +85,7 @@ export const useLiveStore = create<LiveStore>((set, get) => ({
   performancePreset: "balanced",
   outputMonitorIndex: -1,
   outputOpen: false,
+  thisScreenFullscreen: false,
   scenes: [],
   activeSceneId: null,
   wizardDone: false,
@@ -160,6 +163,7 @@ export const useLiveStore = create<LiveStore>((set, get) => ({
 
   setOutputMonitor: (index) => set({ outputMonitorIndex: index }),
   setOpenOutput: (open) => set({ outputOpen: open }),
+  setThisScreenFullscreen: (on) => set({ thisScreenFullscreen: on }),
 
   saveScene: (name) => {
     const project = useProjectStore.getState();

@@ -53,19 +53,38 @@ safety** mode for public events.
 **Live Scenes** - save the current look (visualizer + response profile) as a
 named scene and switch between scenes instantly mid-show.
 
+## Display modes - choose how the audience sees the visuals
+
+**Fullscreen on This Screen** (no projector needed) turns the display the
+app is on into the performance screen: visuals only, with a slim floating
+control overlay that appears when you move the pointer and fades away
+after a moment. Works perfectly with a single display.
+
+**External display / projector** keeps the laptop as the control surface and
+sends a clean fullscreen output window to the chosen external display. When
+no external display is connected this option explains itself and suggests
+This Screen mode instead. Displays are listed as "This Screen" and
+"External display - name - resolution".
+
+Both modes share the same live engine: switching between them never stops
+audio capture or changes your scene.
+
 ## Keyboard shortcuts (Live Studio)
 
 | Key | Action |
 |-----|--------|
-| `B` | Blackout toggle (instant black on the projector) |
+| `B` | Blackout toggle (instant black output) |
 | `Space` | Freeze / resume visuals |
 | `N` / `P` | Next / previous visualizer |
-| `Esc` | Exit projector fullscreen |
+| `Esc` | Exit fullscreen |
 | `H` | Hide/show inspector |
+
+Shortcuts never fire while you are typing in a text field.
 
 ## Projector behaviour
 
-- The output window is **visuals only** - no menus, no editor, no settings.
+- The output (and This Screen fullscreen) is **visuals only** - no menus,
+  no editor, no settings.
 - Blackout sends a clean black frame instantly while audio analysis keeps
   running. Freeze holds the current frame.
 - The output scales to the projector's resolution and aspect ratio without

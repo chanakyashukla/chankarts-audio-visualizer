@@ -2,7 +2,7 @@
 // can be moved fullscreen onto a chosen display.
 
 import { WebviewWindow } from "@tauri-apps/api/webviewWindow";
-import { availableMonitors, type Monitor } from "@tauri-apps/api/window";
+import { availableMonitors, currentMonitor, type Monitor } from "@tauri-apps/api/window";
 import { PhysicalPosition, PhysicalSize } from "@tauri-apps/api/dpi";
 
 export const LIVE_OUTPUT_LABEL = "live-output";
@@ -15,10 +15,30 @@ export interface DisplayInfo {
   x: number;
   y: number;
   isPrimary: boolean;
+  /** True for the display currently showing the app window ("This Screen"). */
+  isCurrent: boolean;
+}
+
+/** Human-readable label: "This Screen" vs clearly external displays. */
+export function labelDisplay(d: DisplayInfo, externalCount: number): string {
+  const res = `${d.width}\u00d7${d.height}`;
+  if (d.isCurrent) return `This Screen \u2014 ${res}`;
+  return `External display \u2014 ${d.name} \u2014 ${res}`;
+  void externalCount;
+}
+
+export function hasExternalDisplay(displays: DisplayInfo[]): boolean {
+  return displays.some((d) => !d.isCurrent);
 }
 
 export async function listDisplays(): Promise<DisplayInfo[]> {
   const monitors: Monitor[] = await availableMonitors();
+  let current: Monitor | null = null;
+  try {
+    current = await currentMonitor();
+  } catch {
+    current = null;
+  }
   return monitors.map((m, index) => ({
     index,
     name: m.name ?? `Display ${index + 1}`,
@@ -27,6 +47,9 @@ export async function listDisplays(): Promise<DisplayInfo[]> {
     x: m.position.x,
     y: m.position.y,
     isPrimary: index === 0,
+    isCurrent: current
+      ? current.position.x === m.position.x && current.position.y === m.position.y
+      : index === 0,
   }));
 }
 

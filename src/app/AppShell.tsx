@@ -9,6 +9,7 @@ import { useProjectStore } from "../state/project";
 import { usePlayerStore } from "../state/player";
 import { audioEngine } from "../audio/engine";
 import { Transport } from "../components/Transport";
+import { LiveStatusStrip } from "../live/StatusStrip";
 import { HomeScreen } from "../screens/HomeScreen";
 import { LiveStudio } from "../screens/LiveStudio";
 import { useLiveStore } from "../live/store";
@@ -324,7 +325,7 @@ export function AppShell(): React.ReactElement {
         )}
       </div>
 
-      <Transport />
+      {view === "live" ? <LiveStatusStrip /> : <Transport />}
 
       <div className="toasts">
         {toasts.map((t) => (

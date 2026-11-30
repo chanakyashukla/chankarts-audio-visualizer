@@ -9,6 +9,9 @@ import { liveEngine } from "../live/engine";
 import { useLiveStore, type LiveScene } from "../live/store";
 import { closeLiveOutput, listDisplays, openLiveOutput, type DisplayInfo } from "../live/output";
 import { broadcastComposition } from "../live/OutputStage";
+import { LiveCanvas } from "../live/LiveCanvas";
+import { ThisScreenFullscreen } from "../live/ThisScreenFullscreen";
+import { labelDisplay, hasExternalDisplay } from "../live/output";
 import { visualizerById, browseVisualizers } from "../visualizers/registry";
 import { isPremiumVisualizer } from "../visualizers/registry";
 import { Slider, CheckRow, SelectField, Section } from "../design-system/controls";
@@ -59,79 +62,6 @@ function SignalStatus(): React.ReactElement {
       {clip ? <span className="badge" style={{ color: "var(--danger)" }}>⚠ Clipping</span> : null}
       <span className="badge">{payload ? `${Math.round(payload.beat.bpm)} BPM` : "—"}</span>
       <span className="badge">{payload ? `Noise floor ${(payload.noiseFloor * 100).toFixed(1)}%` : ""}</span>
-    </div>
-  );
-}
-
-/* --------------------------- live preview ----------------------------- */
-
-function LivePreview(): React.ReactElement {
-  const wrapRef = useRef<HTMLDivElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    const wrap = wrapRef.current;
-    if (!canvas || !wrap) return;
-    const ctx = canvas.getContext("2d");
-    const layer = document.createElement("canvas");
-    const layerCtx = layer.getContext("2d");
-    if (!ctx || !layerCtx) return;
-    let raf = 0;
-    const resize = () => {
-      const rect = wrap.getBoundingClientRect();
-      canvas.width = Math.max(320, Math.round(rect.width));
-      canvas.height = Math.max(180, Math.round(rect.height));
-      layer.width = canvas.width;
-      layer.height = canvas.height;
-    };
-    const observer = new ResizeObserver(resize);
-    observer.observe(wrap);
-    resize();
-
-    const loop = () => {
-      const project = useProjectStore.getState();
-      const live = useLiveStore.getState();
-      if (live.blackout) {
-        ctx.fillStyle = "#000";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-      } else if (!live.freeze) {
-        void import("../visualizers/engine/stage").then(({ renderComposition }) => {
-          void import("../lyrics/render").then(({ drawLyrics }) => {
-            const vis = visualizerById(project.visualizerId);
-            const frame = liveEngine.captureFrame();
-            renderComposition(ctx, layerCtx, frame, {
-              visualizer: vis,
-              visState: undefined,
-              settings: project.settings,
-              artwork: project.composition.artwork,
-              logo: project.composition.logo,
-              text: project.composition.text,
-              lyrics: null,
-              lyricRenderer: drawLyrics,
-              media: { background: null, logo: null, artwork: null },
-            }, {
-              width: canvas.width,
-              height: canvas.height,
-              time: performance.now() / 1000,
-              dt: 1 / 60,
-              beat: frame.beat.pulse,
-              quality: "medium",
-              media: { background: null, logo: null, artwork: null },
-            });
-          });
-        });
-      }
-      raf = requestAnimationFrame(loop);
-    };
-    raf = requestAnimationFrame(loop);
-    return () => {
-      cancelAnimationFrame(raf);
-      observer.disconnect();
-    };
-  }, []);
-  return (
-    <div className="stage-frame" ref={wrapRef} style={{ width: "100%", aspectRatio: "16/9" }}>
-      <canvas ref={canvasRef} />
     </div>
   );
 }
@@ -223,7 +153,7 @@ function SetupWizard(props: { onDone: () => void }): React.ReactElement {
               }))}
               onChange={(v) => useProjectStore.getState().setVisualizerId(v)}
             />
-            <LivePreview />
+            <LiveCanvas style={{ width: "100%", aspectRatio: "16/9" }} quality="medium" />
           </div>
         ) : null}
 
@@ -304,7 +234,19 @@ export function LiveStudio(): React.ReactElement {
         });
       }
     });
-    return unsub;
+    const onPreset = (e: Event) => {
+      const dir = (e as CustomEvent<number>).detail ?? 1;
+      const all = browseVisualizers({});
+      const cur = useProjectStore.getState();
+      const idx = all.findIndex((v) => v.id === cur.visualizerId);
+      const next = all[(idx + dir + all.length) % all.length];
+      cur.setVisualizerId(next.id);
+    };
+    window.addEventListener("chankarts:live-preset", onPreset);
+    return () => {
+      unsub();
+      window.removeEventListener("chankarts:live-preset", onPreset);
+    };
   }, []);
 
   const nextPreset = (dir: 1 | -1) => {
@@ -351,6 +293,7 @@ export function LiveStudio(): React.ReactElement {
   return (
     <div className="screen live-screen">
       {wizardOpen ? <SetupWizard onDone={() => setWizardOpen(false)} /> : null}
+      <ThisScreenFullscreen />
 
       <div className="row" style={{ marginBottom: 14 }}>
         <div>
@@ -460,7 +403,7 @@ export function LiveStudio(): React.ReactElement {
               </div>
             ) : null}
           </div>
-          <LivePreview />
+          <LiveCanvas style={{ width: "100%", aspectRatio: "16/9" }} quality="medium" />
           <Slider label="Bass response" value={live.dsp.bassResponse} min={0} max={2} step={0.01} onChange={(v) => live.patchDsp({ bassResponse: v })} />
           <Slider label="Mid response" value={live.dsp.midResponse} min={0} max={2} step={0.01} onChange={(v) => live.patchDsp({ midResponse: v })} />
           <Slider label="Treble response" value={live.dsp.trebleResponse} min={0} max={2} step={0.01} onChange={(v) => live.patchDsp({ trebleResponse: v })} />
@@ -476,24 +419,52 @@ export function LiveStudio(): React.ReactElement {
 
         <div className="card">
           <h3>Display</h3>
-          <SelectField
-            label="Projector / output display"
-            value={String(live.outputMonitorIndex)}
-            options={displays.map((d) => ({
-              value: String(d.index),
-              label: `${d.name} — ${d.width}×${d.height}`,
-            }))}
-            onChange={(v) => live.setOutputMonitor(parseInt(v, 10))}
-          />
-          <button className="btn small ghost" onClick={() => void listDisplays().then(setDisplays)}>
+
+          <div className="live-display-primary">
+            <div className="muted" style={{ marginBottom: 6 }}>
+              <b style={{ color: "var(--text-1)" }}>This Screen</b> — turn this
+              window into the performance display. No projector required.
+            </div>
+            <button
+              className="btn primary wide"
+              onClick={() => live.setThisScreenFullscreen(true)}
+            >
+              ⛶ Fullscreen on This Screen
+            </button>
+          </div>
+
+          <div className="section-title" style={{ marginTop: 14 }}>
+            External display / projector
+          </div>
+          {hasExternalDisplay(displays) ? (
+            <>
+              <SelectField
+                label="Projector output display"
+                value={String(live.outputMonitorIndex)}
+                options={displays
+                  .filter((d) => !d.isCurrent)
+                  .map((d) => ({
+                    value: String(d.index),
+                    label: labelDisplay(d, displays.length),
+                  }))}
+                onChange={(v) => live.setOutputMonitor(parseInt(v, 10))}
+              />
+              <button
+                className={`btn wide ${live.outputOpen ? "danger" : ""}`}
+                onClick={() => void toggleOutput()}
+              >
+                {live.outputOpen ? "Close projector output" : "Open projector output"}
+              </button>
+            </>
+          ) : (
+            <div className="hint">
+              No external display detected. Connect a projector or second
+              screen and press Refresh - until then, use “Fullscreen on This
+              Screen”.
+            </div>
+          )}
+          <button className="btn small ghost wide" style={{ marginTop: 8 }} onClick={() => void listDisplays().then(setDisplays)}>
             Refresh displays
-          </button>
-          <button
-            className={`btn wide ${live.outputOpen ? "danger" : "primary"}`}
-            style={{ marginTop: 10 }}
-            onClick={() => void toggleOutput()}
-          >
-            {live.outputOpen ? "Close projector output" : "Open projector output"}
           </button>
 
           <Section title="Performance">

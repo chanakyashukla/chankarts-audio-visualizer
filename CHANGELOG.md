@@ -2,6 +2,30 @@
 
 All notable changes to ChankArts Audio Visualizer.
 
+## [0.5.1] - 2026-11-30
+
+### Added
+- **Fullscreen on This Screen** - turn the current display into the live
+  performance screen with no projector required: visuals only, a minimal
+  floating overlay (previous / next / blackout / freeze / exit) that
+  auto-hides, and keyboard shortcuts (Esc, Space, B, N, P) that never fire
+  while typing. External projector mode is preserved as an option and
+  disables gracefully when no second display is connected.
+- Compact **live status strip** replaces the song transport while in Live
+  Performance (input device, signal, clipping, blackout/freeze state).
+
+### Fixed
+- Live workspace is now genuinely responsive: three columns ≥1280px, two
+  columns (with a full-width Display row) 768-1279px, single column below -
+  no horizontal overflow at 1440x900 or any tested size, with minmax(0,..)
+  sizing and wrap-safe controls.
+- All Live controls remain reachable vertically (viewport-aware 100dvh shell,
+  scrollable content, transport strip reserved in layout).
+- N / P preset shortcuts now actually switch visualizers (events were
+  dispatched but unhandled).
+- Display panel clearly labels "This Screen" vs external displays with names
+  and resolutions; switching display modes never resets audio input or scenes.
+
 ## [0.5.0] - 2026-11-29
 
 ### Added
