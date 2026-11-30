@@ -24,6 +24,7 @@ import { applyEntitlements, hasEntitlement, subscribeEntitlements } from "../lic
 import { PremiumCelebration, PremiumDialog } from "../licensing/PremiumDialog";
 import { usePremiumUI } from "../licensing/premium-ui";
 import { OnboardingFlow } from "../onboarding/OnboardingFlow";
+import { HelpDialog, useHelpUI } from "../components/HelpDialog";
 import { GuidedTour } from "../onboarding/GuidedTour";
 import { loadOnboarding, saveOnboarding, replayOnboarding, firstRunPending, type OnboardingState } from "../onboarding/state";
 import { createSampleProject } from "../onboarding/sample";
@@ -116,7 +117,16 @@ export function AppShell(): React.ReactElement {
 
   useEffect(() => {
     const startTour = () => setTourActive(true);
+    const showOnboarding = () =>
+      setOnboarding({
+        completed: false,
+        skipped: false,
+        completedAt: null,
+        tourCompleted: false,
+        sampleProjectOffered: false,
+      });
     window.addEventListener("chankarts:start-tour", startTour);
+    window.addEventListener("chankarts:show-onboarding", showOnboarding);
     // The premium celebration plays only on a real licence activation.
     let wasLicensed = hasEntitlement("premiumVisualizers");
     const off = subscribeEntitlements(() => {
@@ -128,6 +138,7 @@ export function AppShell(): React.ReactElement {
     });
     return () => {
       window.removeEventListener("chankarts:start-tour", startTour);
+      window.removeEventListener("chankarts:show-onboarding", showOnboarding);
       off();
     };
   }, []);
@@ -263,6 +274,14 @@ export function AppShell(): React.ReactElement {
         </nav>
         <div className="spacer" />
         <div className="meta">
+          <button
+            className="icon-btn"
+            data-tour="help"
+            title="Help - replay the welcome tour, shortcuts and about"
+            onClick={() => useHelpUI.getState().openHelp()}
+          >
+            ⓘ
+          </button>
           {!hasEntitlement("premiumVisualizers") ? (
             <button
               className="btn small primary"
@@ -382,6 +401,7 @@ export function AppShell(): React.ReactElement {
 
       <PremiumDialog />
       <PremiumCelebration />
+      <HelpDialog />
     </div>
   );
 }

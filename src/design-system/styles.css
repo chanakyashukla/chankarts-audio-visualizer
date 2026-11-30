@@ -53,7 +53,9 @@ body {
 
 .shell {
   display: grid;
-  grid-template-rows: 52px 1fr auto;
+  /* minmax(0, 1fr): without it the content row can grow past the window in
+     maximized mode and push the transport dock out of view */
+  grid-template-rows: 52px minmax(0, 1fr) auto;
   height: 100vh;
   height: 100dvh;
   background:
@@ -569,6 +571,8 @@ kbd {
   background: linear-gradient(180deg, var(--surface-1), var(--surface-2));
   border-top: 1px solid var(--border);
   padding: 10px 18px 12px;
+  flex-shrink: 0;
+  overflow: hidden;
 }
 
 .waveform-overview {
@@ -584,8 +588,14 @@ kbd {
 .transport-row {
   display: flex;
   align-items: center;
-  gap: 14px;
-  margin-top: 9px;
+  gap: 12px;
+  margin-top: 8px;
+  overflow: hidden;
+}
+
+.transport-row .play-btn,
+.transport-row .time-display {
+  flex-shrink: 0;
 }
 
 .time-display {

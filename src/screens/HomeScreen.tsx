@@ -5,6 +5,7 @@ import { useAppStore } from "../state/app";
 import { useProjectStore } from "../state/project";
 import { pickAudioFiles, pickProjectFile } from "../projects/api";
 import { registryStats } from "../visualizers/registry";
+import { useHelpUI } from "../components/HelpDialog";
 
 export function HomeScreen(): React.ReactElement {
   const app = useAppStore();
@@ -96,6 +97,13 @@ export function HomeScreen(): React.ReactElement {
           </button>
           <button className="btn ghost" onClick={() => app.setView("lyrics")}>
             Lyrics Studio
+          </button>
+          <button
+            className="btn ghost"
+            title="Replay the welcome tour, shortcuts and about"
+            onClick={() => useHelpUI.getState().openHelp()}
+          >
+            ⓘ Help & tour
           </button>
         </div>
       </div>

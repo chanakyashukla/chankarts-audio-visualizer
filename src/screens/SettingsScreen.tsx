@@ -50,7 +50,7 @@ export function SettingsScreen(): React.ReactElement {
   };
 
   return (
-    <div className="screen" style={{ maxWidth: 860 }}>
+    <div className="screen settings-screen" style={{ maxWidth: 860, margin: "0 auto", width: "100%" }}>
       <h2 style={{ fontSize: 20, marginBottom: 4 }}>Settings</h2>
       <div className="muted" style={{ marginBottom: 18 }}>
         All settings are stored locally in the portable Data folder.
