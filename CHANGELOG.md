@@ -2,6 +2,29 @@
 
 All notable changes to ChankArts Audio Visualizer.
 
+## [0.5.2] - 2026-12-01
+
+### Changed - commercial UI polish
+- Settings reorganised into Storage / Project & Backup / Audio analysis /
+  Help & Licensing / About with customer-friendly wording. Absolute paths
+  and technical diagnostics moved into a collapsed Advanced/Diagnostics
+  section. "Create backup" replaces internal jargon.
+- Premium dialog simplified: shared features presented once, Premium framed
+  as what it actually adds (premium-preset export + priority support). The
+  real price (\u20b9499) is shown before checkout. No entitlements changed,
+  no benefits invented.
+- "Legal Notices & Third-Party Licences" renamed to "Open-source
+  acknowledgements" - clean in-app list; full licence texts still ship in
+  the release package Legal folder.
+- About shows the real build version from the manifests (version display is
+  now covered by tests).
+- The song transport appears only where audio playback is relevant (Visualizer
+  Studio, Lyrics Studio, Home when audio is loaded); Settings, My Projects and
+  My Presets no longer show an empty transport. Live Performance keeps its
+  dedicated status strip.
+- My Presets and My Projects: designed empty states with clear actions and
+  accurate save-status wording.
+
 ## [0.5.1] - 2026-11-30
 
 ### Added

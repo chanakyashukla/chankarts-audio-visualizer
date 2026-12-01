@@ -4,7 +4,8 @@
 import React, { useState } from "react";
 import {
   PREMIUM_CHECKOUT,
-  PREMIUM_FEATURES,
+  PREMIUM_ADDITIONS,
+  SHARED_FEATURES,
   activateLicence,
   openCheckout,
 } from "./checkout";
@@ -67,25 +68,29 @@ export function PremiumDialog(): React.ReactElement | null {
         </div>
 
         <div className="premium-compare">
-          <div className="premium-col premium-col-free">
-            <div className="premium-col-head">Free</div>
-            {PREMIUM_FEATURES.map((row) => (
-              <div key={row.free} className="premium-row">
-                <span className="premium-mark">{row.free === "—" ? "·" : row.free.includes("locked") ? "✕" : "✓"}</span>
-                <span>{row.free}</span>
+          <div className="premium-col">
+            <div className="premium-col-head">Included in every edition</div>
+            {SHARED_FEATURES.map((f) => (
+              <div key={f} className="premium-row">
+                <span className="premium-mark">✓</span>
+                <span>{f}</span>
               </div>
             ))}
           </div>
           <div className="premium-col premium-col-paid">
             <div className="premium-col-head">
-              Premium <span className="premium-badge-mini">★</span>
+              Premium adds <span className="premium-badge-mini">★</span>
             </div>
-            {PREMIUM_FEATURES.map((row) => (
-              <div key={row.premium} className="premium-row">
-                <span className="premium-mark premium-mark-hot">✓</span>
-                <span>{row.premium}</span>
+            {PREMIUM_ADDITIONS.map((f) => (
+              <div key={f} className="premium-row">
+                <span className="premium-mark premium-mark-hot">★</span>
+                <span>{f}</span>
               </div>
             ))}
+            <div className="premium-row" style={{ marginTop: 6 }}>
+              <span className="premium-mark premium-mark-hot">★</span>
+              <span>{PREMIUM_CHECKOUT.currencyNote}</span>
+            </div>
           </div>
         </div>
 
@@ -97,7 +102,12 @@ export function PremiumDialog(): React.ReactElement | null {
           <>
             <div className="premium-buy">
               <div>
-                <div className="premium-price">{PREMIUM_CHECKOUT.priceLabel}</div>
+                <div className="premium-price">
+                  {PREMIUM_CHECKOUT.priceLabel}
+                  <span className="premium-note" style={{ marginLeft: 8 }}>
+                    one-time
+                  </span>
+                </div>
                 <div className="premium-note">{PREMIUM_CHECKOUT.currencyNote}</div>
               </div>
               <button className="btn primary premium-buy-btn" onClick={() => void onBuy()}>

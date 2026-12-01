@@ -38,9 +38,22 @@ export function PresetsScreen(): React.ReactElement {
 
       <Section title="Saved visualizer presets">
         {customPresets.length === 0 ? (
-          <div className="muted">
-            No saved presets yet. Tune a visualizer in the Studio and press “Save
-            preset” in the right panel - or use the button above.
+          <div className="empty-state">
+            <div className="icon">✨</div>
+            <h3>Your saved presets will appear here</h3>
+            <p>
+              Customise a visualizer and save your favourite settings for
+              future projects - they stay with you on this drive.
+            </p>
+            <button
+              className="btn primary"
+              onClick={() => {
+                const name = window.prompt("Preset name", "My preset");
+                if (name && name.trim()) saveCustomPreset(name.trim());
+              }}
+            >
+              Save current as preset
+            </button>
           </div>
         ) : (
           <div className="grid-3">
@@ -67,7 +80,25 @@ export function PresetsScreen(): React.ReactElement {
 
       <Section title="Colour themes">
         {colorThemes.length === 0 ? (
-          <div className="muted">No saved colour themes.</div>
+          <div className="empty-state">
+            <div className="icon">🎨</div>
+            <h3>No colour themes yet</h3>
+            <p>
+              Save the colours you love as a theme and reuse them across every
+              visualizer with one click.
+            </p>
+            <button
+              className="btn primary"
+              onClick={() => {
+                const name = window.prompt("Theme name", "My theme");
+                if (name && name.trim()) {
+                  addColorTheme(name.trim(), [settings.color1, settings.color2, settings.color3]);
+                }
+              }}
+            >
+              Save current colours
+            </button>
+          </div>
         ) : (
           <div className="row wrap" style={{ gap: 8 }}>
             {colorThemes.map((theme) => (

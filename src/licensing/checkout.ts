@@ -12,22 +12,27 @@
 export const PREMIUM_CHECKOUT = {
   /** Razorpay Payment Link for the one-time premium licence. */
   razorpayLink: null as string | null,
-  /** Shown on the buy button, e.g. "₹499". Leave as-is until pricing is set. */
-  priceLabel: "One-time licence",
-  currencyNote: "One-time purchase · no subscriptions · yours forever",
+  /** The actual purchase price shown before checkout. */
+  priceLabel: "\u20b9499",
+  currencyNote: "One-time purchase \u00b7 no subscriptions \u00b7 yours forever",
 };
 
-export const PREMIUM_FEATURES: { free: string; premium: string }[] = [
-  { free: "56 standard visualizers", premium: "All 66 visualizers, incl. 10 Premium designs" },
-  { free: "Export with Premium presets: locked", premium: "Export with every preset, unlocked" },
-  { free: "Optional overlay watermark (your choice)", premium: "Optional overlay watermark (your choice)" },
-  { free: "Artwork Composition Studio (10 styles)", premium: "Artwork Composition Studio (10 styles)" },
-  { free: "Song title & artist typography", premium: "Song title & artist typography" },
-  { free: "Lyrics Studio + timeline editor", premium: "Lyrics Studio + timeline editor" },
-  { free: "Full-song MP4 export (1080p)", premium: "Full-song MP4 export (1080p)" },
-  { free: "Projects, presets, offline-first", premium: "Projects, presets, offline-first" },
-  { free: "Community support", premium: "Priority email support" },
-  { free: "—", premium: "All future premium visualizers included" },
+/** Everything both editions share - presented once, no repetition. */
+export const SHARED_FEATURES: string[] = [
+  "All 66 visualizers, each fully previewable",
+  "Artwork Composition Studio (10 composition styles)",
+  "Song title & artist typography",
+  "Lyrics Studio with timeline editor",
+  "Full-song MP4 video export up to 1080p",
+  "Live Performance Mode",
+  "Projects, presets & colour themes",
+  "Fully offline - no accounts, no telemetry",
+];
+
+/** What the one-time Premium licence actually adds. */
+export const PREMIUM_ADDITIONS: string[] = [
+  "Export videos using the 10 Premium visualizers",
+  "Priority email support",
 ];
 
 export type CheckoutOutcome =

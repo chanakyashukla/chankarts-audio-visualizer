@@ -77,13 +77,19 @@ describe("premium checkout flow", () => {
     }
   });
 
-  it("comparison table shows both tiers", async () => {
-    const { PREMIUM_FEATURES } = await import("../src/licensing/checkout");
-    expect(PREMIUM_FEATURES.length).toBeGreaterThanOrEqual(8);
-    for (const row of PREMIUM_FEATURES) {
-      expect(row.free).toBeTruthy();
-      expect(row.premium).toBeTruthy();
-    }
+  it("comparison shows shared features once and the real premium additions", async () => {
+    const { SHARED_FEATURES, PREMIUM_ADDITIONS } =
+      await import("../src/licensing/checkout");
+    expect(SHARED_FEATURES.length).toBeGreaterThanOrEqual(6);
+    expect(PREMIUM_ADDITIONS.length).toBeGreaterThanOrEqual(1);
+    // no invented benefits: only export-with-premium + support are promised
+    expect(PREMIUM_ADDITIONS.join(" ")).toContain("Premium visualizers");
+    expect(PREMIUM_ADDITIONS.join(" ")).not.toMatch(/future/i);
+  });
+
+  it("the actual price is displayed before checkout", async () => {
+    const { PREMIUM_CHECKOUT } = await import("../src/licensing/checkout");
+    expect(PREMIUM_CHECKOUT.priceLabel).toBe("\u20b9499");
   });
 });
 

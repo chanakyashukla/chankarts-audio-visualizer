@@ -18,8 +18,9 @@ model. There are no subscriptions and no accounts.
 
 ## What "Premium" means
 
-Ten high-value visualizers are classified as Premium (marked with a
-★/🔒 badge in the library). They are fully implemented and can be previewed
+The one-time Premium licence costs **\u20b9499**. Ten high-value
+visualizers are classified as Premium (marked with a ★/🔒 badge in the
+library). They are fully implemented and can be previewed
 and customized without a licence - only **exporting** a video with a premium
 visualizer requires the licence.
 

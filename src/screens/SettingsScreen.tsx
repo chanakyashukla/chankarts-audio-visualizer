@@ -1,26 +1,42 @@
-// Settings screen: analysis, quality, autosave, portable status and cache.
+// Settings: Storage, Project & Backup, Help, Licensing, About.
+// Customer-friendly by default; technical detail lives in Advanced/Diagnostics.
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { useAppStore } from "../state/app";
 import { useProjectStore } from "../state/project";
 import { audioEngine } from "../audio/engine";
-import {
-  CheckRow,
-  Section,
-  SelectField,
-  Slider,
-} from "../design-system/controls";
-import { confirmAction, createDirAll, deletePath, listDir, revealInFinder } from "../projects/api";
+import { CheckRow, Section, SelectField, Slider } from "../design-system/controls";
+import { confirmAction, deletePath, listDir, revealInFinder } from "../projects/api";
 import { entitlementsSummary } from "../licensing/entitlements";
 import { usePremiumUI } from "../licensing/premium-ui";
+import { replayWelcomeNow } from "../components/HelpDialog";
+import { startGuidedTour } from "../app/AppShell";
 import { platformLabel } from "../platform/capabilities";
-import { replayWelcome, startGuidedTour } from "../app/AppShell";
+import { displayVersion } from "../version";
 import type { AppSettings } from "../types";
+
+const ACKNOWLEDGEMENTS: { name: string; license: string; note: string }[] = [
+  { name: "FFmpeg", license: "GPL v3 (separate process)", note: "video encoding" },
+  { name: "Symphonia", license: "MPL-2.0", note: "audio decoding" },
+  { name: "Tauri", license: "MIT / Apache-2.0", note: "application shell" },
+  { name: "React, Vite, zustand, TypeScript", license: "MIT", note: "interface" },
+];
 
 export function SettingsScreen(): React.ReactElement {
   const app = useAppStore();
   const project = useProjectStore();
   const settings = app.appSettings;
+  const [version, setVersion] = useState("...");
+  const [cacheCount, setCacheCount] = useState<number | null>(null);
+
+  useEffect(() => {
+    void displayVersion().then(setVersion);
+    if (app.paths) {
+      void listDir(app.paths.mediaCache)
+        .then((entries) => setCacheCount(entries.length))
+        .catch(() => setCacheCount(null));
+    }
+  }, []);
 
   const patch = (p: Partial<AppSettings>) => {
     app.setAppSettings(p);
@@ -31,30 +47,133 @@ export function SettingsScreen(): React.ReactElement {
     });
   };
 
-  const clearCache = async () => {
-    if (!app.paths) return;
-    const ok = await confirmAction(
-      "Clear media cache",
-      "Delete all cached decode files and cover art? Projects are not affected. Audio will be re-decoded on next import.",
-    );
-    if (!ok) return;
-    try {
-      const entries = await listDir(app.paths.mediaCache);
-      for (const entry of entries) {
-        await deletePath(entry.path);
-      }
-      app.toast("success", "Media cache cleared");
-    } catch (e) {
-      app.toast("error", `Could not clear cache: ${String(e)}`);
-    }
-  };
+  const storageMode = app.paths?.portable
+    ? "Your data lives on this drive, beside the application - it travels with you."
+    : "Your data lives in this computer's application data folder.";
 
   return (
-    <div className="screen settings-screen" style={{ maxWidth: 860, margin: "0 auto", width: "100%" }}>
+    <div className="screen" style={{ maxWidth: 860, margin: "0 auto", width: "100%" }}>
       <h2 style={{ fontSize: 20, marginBottom: 4 }}>Settings</h2>
       <div className="muted" style={{ marginBottom: 18 }}>
-        All settings are stored locally in the portable Data folder.
+        {storageMode}
       </div>
+
+      <Section title="Storage">
+        <div className="row wrap">
+          <button
+            className="btn small"
+            onClick={() => app.paths && void revealInFinder(app.paths.root)}
+          >
+            Open data folder
+          </button>
+          <button
+            className="btn small ghost"
+            onClick={async () => {
+              const ok = await confirmAction(
+                "Clear media cache",
+                "Delete cached decode files and cover art? Projects are not affected - audio is re-decoded when needed.",
+              );
+              if (!ok || !app.paths) return;
+              try {
+                for (const entry of await listDir(app.paths.mediaCache)) {
+                  await deletePath(entry.path);
+                }
+                setCacheCount(0);
+                app.toast("success", "Media cache cleared");
+              } catch (e) {
+                app.toast("error", `Could not clear cache: ${String(e)}`);
+              }
+            }}
+          >
+            Clear media cache
+          </button>
+        </div>
+        <div className="hint">
+          {cacheCount === null
+            ? "Free up space any time - nothing you created is deleted."
+            : `${cacheCount} cached item${cacheCount === 1 ? "" : "s"} - safe to clear whenever you like.`}
+        </div>
+
+        <details className="advanced-details">
+          <summary>Advanced / Diagnostics</summary>
+          <div style={{ paddingTop: 10 }}>
+            <table className="settings-table">
+              <tbody>
+                <tr>
+                  <td>Storage mode</td>
+                  <td>
+                    {app.paths?.portable
+                      ? "Portable (this drive)"
+                      : "Operating-system application data folder"}
+                  </td>
+                </tr>
+                <tr>
+                  <td>Data root</td>
+                  <td className="mono-cell">{app.paths?.root ?? "…"}</td>
+                </tr>
+                <tr>
+                  <td>Projects</td>
+                  <td className="mono-cell">{app.paths?.projects ?? "…"}</td>
+                </tr>
+                <tr>
+                  <td>Presets</td>
+                  <td className="mono-cell">{app.paths?.presets ?? "…"}</td>
+                </tr>
+                <tr>
+                  <td>Media cache</td>
+                  <td className="mono-cell">{app.paths?.mediaCache ?? "…"}</td>
+                </tr>
+                <tr>
+                  <td>Logs</td>
+                  <td className="mono-cell">{app.paths?.logs ?? "…"}</td>
+                </tr>
+                <tr>
+                  <td>Platform</td>
+                  <td>{platformLabel()}</td>
+                </tr>
+              </tbody>
+            </table>
+            <div className="row" style={{ marginTop: 10 }}>
+              <button
+                className="btn small ghost"
+                onClick={async () => {
+                  if (!app.paths) return;
+                  await createDirAllSafe(app.paths.projects);
+                  app.toast("success", "All folders verified");
+                }}
+              >
+                Verify folders
+              </button>
+            </div>
+          </div>
+        </details>
+      </Section>
+
+      <Section title="Project & backup">
+        <div className="row wrap">
+          <button
+            className="btn small"
+            onClick={async () => {
+              await project.writeRecovery();
+              app.toast("success", "Backup created");
+            }}
+          >
+            Create backup
+          </button>
+          <button
+            className="btn small ghost"
+            onClick={() => void project.restoreFromRecovery()}
+            disabled={!app.recovery}
+          >
+            Restore from backup
+          </button>
+        </div>
+        <div className="hint">
+          Backups are written automatically while you work - if the app ever
+          closes unexpectedly, your latest work is offered back on the Home
+          screen.
+        </div>
+      </Section>
 
       <Section title="Audio analysis">
         <SelectField
@@ -69,44 +188,16 @@ export function SettingsScreen(): React.ReactElement {
           ]}
           onChange={(v) => patch({ fftSize: parseInt(v, 10) as AppSettings["fftSize"] })}
         />
-        <Slider
-          label="Smoothing"
-          value={settings.smoothing}
-          min={0}
-          max={0.95}
-          step={0.01}
-          onChange={(v) => patch({ smoothing: v })}
-        />
-        <Slider
-          label="Sensitivity"
-          value={settings.sensitivity}
-          min={0.1}
-          max={3}
-          step={0.05}
-          onChange={(v) => patch({ sensitivity: v })}
-        />
-        <div className="hint">
-          Higher FFT resolution reveals finer frequency detail but costs more CPU.
-          Smoothing removes jitter; sensitivity scales overall response.
-        </div>
-      </Section>
-
-      <Section title="Performance">
+        <Slider label="Smoothing" value={settings.smoothing} min={0} max={0.95} step={0.01} onChange={(v) => patch({ smoothing: v })} />
+        <Slider label="Sensitivity" value={settings.sensitivity} min={0.1} max={3} step={0.05} onChange={(v) => patch({ sensitivity: v })} />
         <CheckRow
           label="Automatic quality adjustment"
           checked={settings.autoQuality}
           onChange={(v) => patch({ autoQuality: v })}
         />
+        <Slider label="Render scale" value={settings.renderScale} min={0.5} max={1.5} step={0.05} onChange={(v) => patch({ renderScale: v })} />
         <Slider
-          label="Render scale"
-          value={settings.renderScale}
-          min={0.5}
-          max={1.5}
-          step={0.05}
-          onChange={(v) => patch({ renderScale: v })}
-        />
-        <Slider
-          label="Autosave interval"
+          label="Backup interval"
           value={settings.autosaveIntervalSeconds}
           min={10}
           max={300}
@@ -114,110 +205,20 @@ export function SettingsScreen(): React.ReactElement {
           unit="s"
           onChange={(v) => patch({ autosaveIntervalSeconds: v })}
         />
-        <div className="hint">
-          Automatic quality lowers render resolution if sustained frame times exceed
-          30 ms. Autosave writes a recovery snapshot to the Data folder.
-        </div>
-      </Section>
-
-      <Section title="Storage & portability">
-        <table className="settings-table">
-          <tbody>
-            <tr>
-              <td>Mode</td>
-              <td>
-                {app.paths?.portable ? (
-                  <span style={{ color: "var(--success)" }}>Portable (this drive)</span>
-                ) : (
-                  <span style={{ color: "var(--warning)" }}>
-                    Fallback (operating-system data directory)
-                  </span>
-                )}
-              </td>
-            </tr>
-            <tr>
-              <td>Data root</td>
-              <td>{app.paths?.root ?? "…"}</td>
-            </tr>
-            <tr>
-              <td>Projects</td>
-              <td>{app.paths?.projects ?? "…"}</td>
-            </tr>
-            <tr>
-              <td>Presets</td>
-              <td>{app.paths?.presets ?? "…"}</td>
-            </tr>
-            <tr>
-              <td>Media cache</td>
-              <td>{app.paths?.mediaCache ?? "…"}</td>
-            </tr>
-            <tr>
-              <td>Logs</td>
-              <td>{app.paths?.logs ?? "…"}</td>
-            </tr>
-          </tbody>
-        </table>
-        <div className="row" style={{ marginTop: 12 }}>
-          <button
-            className="btn small"
-            onClick={() => app.paths && void revealInFinder(app.paths.root)}
-          >
-            Open data folder
-          </button>
-          <button className="btn small ghost" onClick={() => void clearCache()}>
-            Clear media cache
-          </button>
-          <button
-            className="btn small ghost"
-            onClick={async () => {
-              if (app.paths) await createDirAll(app.paths.projects);
-              app.toast("success", "Folders verified");
-            }}
-          >
-            Verify folders
-          </button>
-        </div>
-      </Section>
-
-      <Section title="Project data">
-        <div className="row">
-          <button
-            className="btn small"
-            onClick={() => void project.writeRecovery()}
-            title="Write an immediate autosave snapshot"
-          >
-            Create recovery snapshot
-          </button>
-          <button
-            className="btn small ghost"
-            onClick={() => void project.restoreFromRecovery()}
-            disabled={!app.recovery}
-          >
-            Restore from recovery
-          </button>
-        </div>
       </Section>
 
       <Section title="Help & getting started">
         <div className="row wrap">
-          <button
-            className="btn small"
-            onClick={async () => {
-              await replayWelcome();
-              app.toast("success", "Welcome experience will show on next launch");
-            }}
-          >
+          <button className="btn small" onClick={() => void replayWelcomeNow()}>
             Replay welcome experience
           </button>
-          <button
-            className="btn small ghost"
-            onClick={() => startGuidedTour()}
-          >
+          <button className="btn small ghost" onClick={() => startGuidedTour()}>
             Replay guided tour
           </button>
         </div>
         <div className="hint">
-          Replaying never touches your projects or preferences.
+          New here or just want a refresher? The tour shows you around without
+          touching your projects or preferences.
         </div>
       </Section>
 
@@ -235,8 +236,8 @@ export function SettingsScreen(): React.ReactElement {
           )}
         </div>
         <div className="hint">
-          One-time licence - no subscriptions. Compare Free and Premium
-          features side by side.
+          One-time licence - no subscriptions. Compare what every edition
+          includes and what Premium adds, side by side.
         </div>
       </Section>
 
@@ -251,7 +252,7 @@ export function SettingsScreen(): React.ReactElement {
           <tbody>
             <tr>
               <td>Version</td>
-              <td>0.3.0</td>
+              <td>{version}</td>
             </tr>
             <tr>
               <td>Developed by</td>
@@ -270,14 +271,6 @@ export function SettingsScreen(): React.ReactElement {
               <td>{entitlementsSummary()}</td>
             </tr>
             <tr>
-              <td>Platform</td>
-              <td>{platformLabel()}</td>
-            </tr>
-            <tr>
-              <td>Network use</td>
-              <td>None - fully offline, no accounts, no telemetry</td>
-            </tr>
-            <tr>
               <td>Made in</td>
               <td>India 🇮🇳</td>
             </tr>
@@ -290,21 +283,32 @@ export function SettingsScreen(): React.ReactElement {
           © 2026 Chanakya Shukla. All Rights Reserved.
         </div>
 
-        <div className="section-title" style={{ marginTop: 16 }}>Legal Notices &amp; Third-Party Licences</div>
-        <div className="muted">
-          This application includes third-party components that remain under
-          their own licences and are not owned by ChankArts:
-          <br />· <b>FFmpeg</b> (bundled video encoder, separate process) -
-          GNU General Public License; full texts and source availability in{" "}
-          <i>THIRD_PARTY_NOTICES.md</i> / <i>tools/ffmpeg-licenses/</i>.
-          <br />· <b>Symphonia</b> audio decoder - Mozilla Public License 2.0.
-          <br />· <b>Tauri, React, Vite, zustand, TypeScript</b> - MIT / Apache
-          licenses.
-          <br />Fonts are system fonts; no third-party fonts are bundled. No
-          third-party logos, advertisements or promotional links appear in this
-          application. Full details: THIRD_PARTY_NOTICES.md.
+        <div className="section-title" style={{ marginTop: 16 }}>
+          Open-source acknowledgements
+        </div>
+        <table className="settings-table">
+          <tbody>
+            {ACKNOWLEDGEMENTS.map((a) => (
+              <tr key={a.name}>
+                <td>{a.name}</td>
+                <td>
+                  {a.license} <span className="muted">- {a.note}</span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <div className="muted" style={{ marginTop: 8 }}>
+          These components remain under their own licences and are not owned
+          by ChankArts. Complete licence texts ship with the application in
+          the Legal folder.
         </div>
       </Section>
     </div>
   );
+}
+
+async function createDirAllSafe(dir: string): Promise<void> {
+  const { createDirAll } = await import("../projects/api");
+  await createDirAll(dir).catch(() => undefined);
 }

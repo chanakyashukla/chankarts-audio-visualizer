@@ -53,6 +53,7 @@ export function AppShell(): React.ReactElement {
   const dirty = useProjectStore((s) => s.dirty);
   const name = useProjectStore((s) => s.name);
   const projectPath = useProjectStore((s) => s.projectPath);
+  const audioLoaded = useProjectStore((s) => Boolean(s.audio));
   const saveProject = useProjectStore((s) => s.saveProject);
   const [lyricsSelectedId, setLyricsSelectedId] = useState<string | null>(null);
   const [leftCollapsed, setLeftCollapsed] = useState(false);
@@ -344,7 +345,11 @@ export function AppShell(): React.ReactElement {
         )}
       </div>
 
-      {view === "live" ? <LiveStatusStrip /> : <Transport />}
+      {view === "live" ? (
+        <LiveStatusStrip />
+      ) : view === "visualizer" || view === "lyrics" || (view === "home" && audioLoaded) ? (
+        <Transport />
+      ) : null}
 
       <div className="toasts">
         {toasts.map((t) => (

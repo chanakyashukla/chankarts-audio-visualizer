@@ -84,12 +84,16 @@ export function ProjectsScreen(): React.ReactElement {
             </tr>
             <tr>
               <td>Location</td>
-              <td>{project.projectPath ?? "Not saved yet"}</td>
+              <td>{project.projectPath ?? "Saved here once you choose Save"}</td>
             </tr>
             <tr>
               <td>Status</td>
               <td>
-                {project.dirty ? (
+                {!project.projectPath ? (
+                  <span style={{ color: "var(--warning)" }}>
+                    New project - not saved yet
+                  </span>
+                ) : project.dirty ? (
                   <span style={{ color: "var(--warning)" }}>Unsaved changes</span>
                 ) : (
                   <span style={{ color: "var(--success)" }}>All changes saved</span>
@@ -125,7 +129,7 @@ export function ProjectsScreen(): React.ReactElement {
             Show in Finder / Explorer
           </button>
           <button className="btn small ghost" onClick={() => void project.writeRecovery()}>
-            Create recovery snapshot
+            Create backup
           </button>
         </div>
       </div>
@@ -195,7 +199,9 @@ export function ProjectsScreen(): React.ReactElement {
 
       <Section title="Recent projects">
         {app.recents.length === 0 ? (
-          <div className="muted">Nothing here yet.</div>
+          <div className="muted">
+            Projects you open will be listed here for quick access.
+          </div>
         ) : (
           app.recents.map((r) => (
             <div className="list-row" key={r.path}>

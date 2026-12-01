@@ -1,7 +1,7 @@
 {
   "name": "chankarts-audio-visualizer",
   "private": true,
-  "version": "0.5.1",
+  "version": "0.5.2",
   "type": "module",
   "description": "ChankArts Audio Visualizer - Premium offline audio visualization and lyric studio",
   "scripts": {
