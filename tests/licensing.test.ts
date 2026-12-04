@@ -54,12 +54,12 @@ describe("entitlements", () => {
 });
 
 describe("premium checkout flow", () => {
-  it("reports the store link as pending until it is assigned", async () => {
-    const { openCheckout, PREMIUM_CHECKOUT } = await import("../src/licensing/checkout");
-    if (PREMIUM_CHECKOUT.razorpayLink === null) {
-      const result = await openCheckout();
-      expect(result.status).toBe("link-pending");
-    }
+  it("is configured with the published Razorpay Payment Page", async () => {
+    const { PREMIUM_CHECKOUT } = await import("../src/licensing/checkout");
+    expect(PREMIUM_CHECKOUT.razorpayLink).toBe("https://rzp.io/rzp/lNSHSFo4");
+    const url = new URL(PREMIUM_CHECKOUT.razorpayLink as string);
+    expect(url.protocol).toBe("https:");
+    expect(url.hostname).toBe("rzp.io");
   });
 
   it("rejects licence codes that are clearly too short", async () => {
@@ -75,6 +75,16 @@ describe("premium checkout flow", () => {
     if ("message" in result) {
       expect(result.message).toContain("chankarts.official@gmail.com");
     }
+  });
+
+  it("never reports a purchase as verified from a client-side code alone", async () => {
+    const { activateLicence } = await import("../src/licensing/checkout");
+    resetEntitlements();
+    const result = await activateLicence("CHANK-1234-5678");
+    // A licence is only issued after server-side/manual payment verification;
+    // the client must stay in "pending-verification" and never grant access.
+    expect(result.status).not.toBe("activated");
+    expect(hasEntitlement("premiumVisualizers")).toBe(false);
   });
 
   it("comparison shows shared features once and the real premium additions", async () => {

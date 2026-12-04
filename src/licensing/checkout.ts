@@ -1,18 +1,19 @@
 // Premium checkout configuration and licence activation.
 //
 // The ChankArts premium model is a ONE-TIME licence purchase processed
-// through Razorpay Payment Links.
+// through the published Razorpay Payment Page (INR 499).
 //
 // ─────────────────────────────────────────────────────────────────────────
-//  TO GO LIVE: assign the Razorpay Payment Link below (one line).
-//  Everything else - dialog, Buy Now, activation, celebration, premium
-//  gating - is already wired to it.
+//  Payment verification is performed server-side against Razorpay payment
+//  data before a licence is ever issued. This client can open the checkout
+//  and collect a licence code - it can never verify a payment itself, and
+//  it never grants entitlements from a purchase claim alone.
 // ─────────────────────────────────────────────────────────────────────────
 
 export const PREMIUM_CHECKOUT = {
-  /** Razorpay Payment Link for the one-time premium licence. */
-  razorpayLink: null as string | null,
-  /** The actual purchase price shown before checkout. */
+  /** Published Razorpay Payment Page for the one-time premium licence. */
+  razorpayLink: "https://rzp.io/rzp/lNSHSFo4" as string | null,
+  /** The actual purchase price shown before checkout (matches the page). */
   priceLabel: "\u20b9499",
   currencyNote: "One-time purchase \u00b7 no subscriptions \u00b7 yours forever",
 };
@@ -67,9 +68,12 @@ export type ActivationOutcome =
 /**
  * Activate a completed purchase by receipt/licence code.
  *
- * Instant cryptographic verification goes live together with the Razorpay
- * store link (the same launch). Until then, purchases are honoured manually
- * by ChankArts support - never silently ignored, and never faked.
+ * A successful payment is verified server-side against Razorpay payment
+ * data before a licence is issued; until that automated check ships, every
+ * payment is confirmed manually against the Razorpay dashboard and the
+ * licence issued by email. This function only validates the code shape and
+ * returns an honest status - it never reports a payment as verified and
+ * never grants entitlements.
  */
 export async function activateLicence(code: string): Promise<ActivationOutcome> {
   const trimmed = code.trim();
@@ -77,12 +81,13 @@ export async function activateLicence(code: string): Promise<ActivationOutcome> 
     return { status: "invalid", message: "That licence code looks too short - copy it exactly from your purchase email." };
   }
   if (PREMIUM_CHECKOUT.razorpayLink) {
-    // Verification endpoint ships with the store launch; wire the call here.
     return {
       status: "pending-verification",
       message:
-        "Thank you! Verification is completing - your premium access activates within a few minutes. " +
-        "If it does not, email chankarts.official@gmail.com with your code and receipt.",
+        "Thank you! Your purchase is being confirmed against the Razorpay payment records - " +
+        "your licence is then issued by email and premium access activates once that check " +
+        "passes (usually within 24 hours). Need it sooner? Email chankarts.official@gmail.com " +
+        "with your code and receipt.",
     };
   }
   return {
