@@ -4,11 +4,14 @@
 // through the published Razorpay Payment Page (INR 499).
 //
 // ─────────────────────────────────────────────────────────────────────────
-//  Payment verification is performed server-side against Razorpay payment
-//  data before a licence is ever issued. This client can open the checkout
-//  and collect a licence code - it can never verify a payment itself, and
-//  it never grants entitlements from a purchase claim alone.
+//  Payment verification is performed against Razorpay payment data before a
+//  licence token is ever issued (manually via the dashboard until the
+//  automated check ships). Tokens are signed + machine-bound and verified
+//  offline by the Rust backend - this client can open the checkout and
+//  activate a real token, but it can never verify a payment or forge one.
 // ─────────────────────────────────────────────────────────────────────────
+
+import { activateLicenceToken, looksLikeLicenceToken } from "./licence";
 
 export const PREMIUM_CHECKOUT = {
   /** Published Razorpay Payment Page for the one-time premium licence. */
@@ -66,35 +69,30 @@ export type ActivationOutcome =
   | { status: "invalid"; message: string };
 
 /**
- * Activate a completed purchase by receipt/licence code.
+ * Activate a completed purchase.
  *
- * A successful payment is verified server-side against Razorpay payment
- * data before a licence is issued; until that automated check ships, every
- * payment is confirmed manually against the Razorpay dashboard and the
- * licence issued by email. This function only validates the code shape and
- * returns an honest status - it never reports a payment as verified and
- * never grants entitlements.
+ * A signed licence token (CAVL1...) is verified against this machine and
+ * unlocks Premium immediately and permanently. Any other code follows the
+ * manual path: the payment is confirmed against the Razorpay dashboard and
+ * the licence token is then issued by email. A payment is never treated as
+ * verified from a client-side action alone.
  */
 export async function activateLicence(code: string): Promise<ActivationOutcome> {
   const trimmed = code.trim();
+  if (looksLikeLicenceToken(trimmed)) {
+    const result = await activateLicenceToken(trimmed);
+    return result.status === "activated"
+      ? { status: "activated" }
+      : { status: "invalid", message: result.message };
+  }
   if (trimmed.length < 6) {
     return { status: "invalid", message: "That licence code looks too short - copy it exactly from your purchase email." };
-  }
-  if (PREMIUM_CHECKOUT.razorpayLink) {
-    return {
-      status: "pending-verification",
-      message:
-        "Thank you! Your purchase is being confirmed against the Razorpay payment records - " +
-        "your licence is then issued by email and premium access activates once that check " +
-        "passes (usually within 24 hours). Need it sooner? Email chankarts.official@gmail.com " +
-        "with your code and receipt.",
-    };
   }
   return {
     status: "pending-verification",
     message:
-      "Thank you for supporting ChankArts! Instant activation opens together with the store - " +
-      "until then, email chankarts.official@gmail.com with this code and your receipt and we will " +
-      "activate your premium access right away.",
+      "Thank you for supporting ChankArts! Your payment will be confirmed against the Razorpay " +
+      "records and we will email your personal licence code - paste it here to unlock Premium. " +
+      "Include your Activation ID (shown below) in your email to chankarts.official@gmail.com.",
   };
 }

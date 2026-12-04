@@ -10,7 +10,8 @@ import {
   openCheckout,
 } from "./checkout";
 import { usePremiumUI } from "./premium-ui";
-import { applyEntitlements, hasEntitlement } from "./entitlements";
+import { hasEntitlement } from "./entitlements";
+import { activationId } from "./licence";
 
 export function PremiumDialog(): React.ReactElement | null {
   const open = usePremiumUI((s) => s.dialogOpen);
@@ -21,7 +22,14 @@ export function PremiumDialog(): React.ReactElement | null {
   const [showActivate, setShowActivate] = useState(false);
   const [code, setCode] = useState("");
   const [activateMessage, setActivateMessage] = useState("");
+  const [activationIdValue, setActivationIdValue] = useState("");
   const licensed = hasEntitlement("premiumVisualizers");
+
+  React.useEffect(() => {
+    if (showActivate && !activationIdValue) {
+      void activationId().then(setActivationIdValue, () => setActivationIdValue(""));
+    }
+  }, [showActivate, activationIdValue]);
 
   if (!open) return null;
 
@@ -42,11 +50,7 @@ export function PremiumDialog(): React.ReactElement | null {
     const result = await activateLicence(code);
     setActivateMessage(result.status === "activated" ? "" : result.message);
     if (result.status === "activated") {
-      applyEntitlements({
-        tier: "licensed",
-        premiumVisualizers: true,
-        watermarkRemoval: true,
-      });
+      // Entitlements were applied by the licence verification module.
       close();
       showCelebration();
     }
@@ -129,13 +133,30 @@ export function PremiumDialog(): React.ReactElement | null {
             {showActivate ? (
               <div className="premium-activate">
                 <div className="field-label">
+                  <span>Your Activation ID (include it in your purchase email)</span>
+                </div>
+                <div className="row">
+                  <input
+                    type="text"
+                    readOnly
+                    value={activationIdValue || "…"}
+                    onFocus={(e) => e.currentTarget.select()}
+                    title="Every computer has a unique Activation ID - licences are issued for it"
+                  />
+                </div>
+                <div className="hint">
+                  Your licence is issued for this computer only - that is what
+                  stops a shared code from unlocking other machines. Changed
+                  devices? Email us and we transfer your licence.
+                </div>
+                <div className="field-label">
                   <span>Licence code from your purchase email</span>
                 </div>
                 <div className="row">
                   <input
                     type="text"
                     value={code}
-                    placeholder="e.g. CHANK-XXXX-XXXX"
+                    placeholder="CAVL1... (paste the licence code we emailed you)"
                     onChange={(e) => setCode(e.target.value)}
                   />
                   <button className="btn primary" onClick={() => void onActivate()}>

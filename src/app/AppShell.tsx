@@ -22,6 +22,7 @@ import { setMediaImage } from "../media/images";
 import { resolveMediaPaths } from "../media/resolve";
 import { selfTestRequested, runExportSelfTest } from "../export/selftest";
 import { applyEntitlements, hasEntitlement, subscribeEntitlements } from "../licensing/entitlements";
+import { licenceRestoredAtStartup, restoreLicence } from "../licensing/licence";
 import { PremiumCelebration, PremiumDialog } from "../licensing/PremiumDialog";
 import { usePremiumUI } from "../licensing/premium-ui";
 import { OnboardingFlow } from "../onboarding/OnboardingFlow";
@@ -100,6 +101,24 @@ export function AppShell(): React.ReactElement {
         /* production runs have no overrides */
       }
 
+      // Restore a purchased licence (verified offline again: signature +
+      // machine binding - the saved file is never trusted blindly).
+      try {
+        const licence = await restoreLicence();
+        if (licence === "restored") {
+          void appendLog("[licensing] premium licence restored");
+        } else if (licence === "invalid") {
+          useAppStore.getState().toast(
+            "warning",
+            "Your saved Premium licence could not be verified on this computer. " +
+              "If you changed devices, email chankarts.official@gmail.com with your Activation ID " +
+              "and we will transfer your licence.",
+          );
+        }
+      } catch {
+        /* licence restore is best-effort */
+      }
+
       // QA harness: run the full export pipeline and record the result.
       try {
         const wanted = await selfTestRequested();
@@ -133,7 +152,7 @@ export function AppShell(): React.ReactElement {
     let wasLicensed = hasEntitlement("premiumVisualizers");
     const off = subscribeEntitlements(() => {
       const now = hasEntitlement("premiumVisualizers");
-      if (now && !wasLicensed) {
+      if (now && !wasLicensed && !licenceRestoredAtStartup()) {
         usePremiumUI.getState().showCelebration();
       }
       wasLicensed = now;

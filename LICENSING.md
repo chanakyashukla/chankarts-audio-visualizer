@@ -31,26 +31,66 @@ preview exactly as it will in the export. The watermark-removal entitlement
 remains reserved for future licensing policy but nothing is imposed on
 free users.
 
-## Licence purchases
+## Licence purchases & activation
 
 The **Go Premium** button (top bar, preset lock badges, Settings →
 Licensing) opens a side-by-side Free vs Premium comparison with a **Buy Now**
-button that leads to the secure **Razorpay** checkout - one-time purchase,
-no subscriptions.
+button that leads to the secure **Razorpay** checkout (published Payment
+Page, one-time ₹499, no subscriptions).
 
-- The Razorpay Payment Link is assigned in one place:
-  `src/licensing/checkout.ts` → `PREMIUM_CHECKOUT.razorpayLink`. Until it is
-  assigned, the button honestly states that the store opens soon and points
-  to support.
-- Purchases activate through `activateLicence` (licence code from the
-  purchase email), which plugs into the existing entitlement system
-  (`src/licensing/entitlements.ts`). A graceful celebration welcomes new
-  Premium users.
+- The Razorpay Payment Page is assigned in one place:
+  `src/licensing/checkout.ts` → `PREMIUM_CHECKOUT.razorpayLink`.
 - No payment is ever simulated and no licence is ever claimed as verified
   when it is not.
 
+### How a purchase unlocks Premium
+
+1. Customer pays on the Razorpay Payment Page (Buy Now opens it).
+2. Customer clicks **"I've completed my purchase"** and notes their
+   **Activation ID** (a one-way hash of this computer's hardware id,
+   shown in the dialog). It is emailed to support together with the receipt.
+3. Owner confirms the payment in the **Razorpay dashboard**, then issues a
+   licence token with the offline signing tool:
+   ```bash
+   node tools/gen-licence.mjs sign --key chankarts-licence-private-key.pem \
+        --id CHANK-0001 --machine <customer-activation-id>
+   ```
+4. The token (`CAVL1...`) is emailed to the customer, who pastes it into
+   the same dialog. The app verifies it **offline in native code**
+   (Ed25519 signature + machine binding), unlocks Premium, saves it and
+   re-verifies it at every launch - the unlock is permanent on that machine.
+
+### Piracy & key-reuse protection
+
+- **Forgery is impossible**: tokens carry an Ed25519 signature; any edit
+  (licence id, machine id, tier) invalidates it. Only the owner's private
+  key can produce tokens.
+- **Sharing is blocked**: each token is bound to the buyer's Activation ID.
+  A shared token refuses to activate on any other computer with a clear,
+  customer-friendly message (and a device-transfer path via support).
+- **Reuse is contained**: one token per machine per licence id; support
+  controls how many machines a purchase covers and can re-issue for the
+  same licence id after a device change.
+- **Offline-safe**: verification needs no account, no server call and no
+  telemetry - the product's privacy promise is unchanged.
+- Known limit (honest note): no offline scheme can stop a patched binary;
+  this design stops the realistic vectors - key sharing, key forgery and
+  key generators.
+
+### Owner key management
+
+- The private signing key lives OUTSIDE the repository at
+  `ChankArts-Workspace/LICENCE-SIGNING-KEY/` (mode 0600). Keep an offline
+  backup; never commit or share it. If it is ever lost or leaked, generate
+  a new keypair (`node tools/gen-licence.mjs keygen`) and ship a build with
+  the new public key (`src-tauri/src/licensing/mod.rs`).
+- Tokens can be self-checked before emailing:
+  `node tools/gen-licence.mjs verify --key ... --token CAVL1...`
+
 Entitlements are enforced centrally in application logic (the export engine
-and library), not by hiding interface elements.
+and library), not by hiding interface elements. Only the licence
+verification module (`src/licensing/licence.ts` + Rust
+`src-tauri/src/licensing/`) ever grants them - never UI code.
 
 ## Development / QA override
 

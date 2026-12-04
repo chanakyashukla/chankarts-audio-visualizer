@@ -1,6 +1,7 @@
 pub mod audio;
 pub mod commands;
 pub mod export;
+pub mod licensing;
 pub mod live;
 pub mod filesystem;
 pub mod project;
@@ -34,6 +35,8 @@ pub fn run() {
             commands::append_log,
             commands::reveal_in_finder,
             commands::reveal_url,
+            licensing::licence_activation_id,
+            licensing::verify_licence,
             commands::save_project,
             commands::export_encoder_info,
             commands::export_start,

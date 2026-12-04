@@ -37,6 +37,9 @@ symphonia = { version = "0.5.4", default-features = false, features = [
   "wav",
 ] }
 fs4 = "0.12"
+# Premium licence verification: Ed25519 signatures + machine binding
+ed25519-dalek = "2"
+sha2 = "0.10"
 # Live Performance Mode: native audio input + FFT analysis
 cpal = "0.15"
 rustfft = "6"
