@@ -90,6 +90,38 @@ async function makeLogoImage(path: string): Promise<void> {
   await writeFileB64(path, dataUrl.split(",")[1]);
 }
 
+/** JPEG background - exercises the JPEG decode path end-to-end (the
+ *  artwork slot covers PNG, the logo slot covers transparent PNG). */
+async function makeBackgroundJpeg(path: string): Promise<void> {
+  const W = 1920;
+  const H = 1080;
+  const c = document.createElement("canvas");
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext("2d");
+  if (ctx) {
+    const g = ctx.createLinearGradient(0, 0, W, H);
+    g.addColorStop(0, "#1a1040");
+    g.addColorStop(0.5, "#401038");
+    g.addColorStop(1, "#0a2a48");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = "rgba(255,255,255,0.25)";
+    for (let i = 0; i < 40; i++) {
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(W / 2, H / 2, 30 + i * 26, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.fillStyle = "rgba(255,255,255,0.7)";
+    ctx.font = "bold 64px system-ui";
+    ctx.textAlign = "center";
+    ctx.fillText("JPEG BACKGROUND", W / 2, H - 80);
+  }
+  const dataUrl = c.toDataURL("image/jpeg", 0.92);
+  await writeFileB64(path, dataUrl.split(",")[1]);
+}
+
 export interface SelfTestResult {
   status: "ok" | "failed";
   at: string;
@@ -120,8 +152,10 @@ export async function runExportSelfTest(paths: AppPaths): Promise<SelfTestResult
     log("generating test images");
     const artPath = joinPath(paths.exportCache, "selftest-art-2048.png");
     const logoPath = joinPath(paths.exportCache, "selftest-logo-transparent.png");
+    const bgPath = joinPath(paths.exportCache, "selftest-bg-1920x1080.jpg");
     await makeArtworkImage(artPath);
     await makeLogoImage(logoPath);
+    await makeBackgroundJpeg(bgPath);
 
     // Import through the REAL project store - the same actions the Artwork
     // and Branding panels perform. The preview media sync (AppShell) is the
@@ -129,7 +163,7 @@ export async function runExportSelfTest(paths: AppPaths): Promise<SelfTestResult
     const store = useProjectStore.getState();
     await store.setArtworkImage(artPath);
     store.setLogoImage(logoPath);
-    store.patchBackground({ type: "image", imagePath: artPath, imageSource: null });
+    store.patchBackground({ type: "image", imagePath: bgPath, imageSource: null });
     // Static transform: no beat pulse or parallax drift, so exported frames
     // are geometrically deterministic and can be compared against the source.
     store.patchArtwork({ audioReactive: false, parallax: 0 });
