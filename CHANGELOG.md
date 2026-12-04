@@ -2,6 +2,43 @@
 
 All notable changes to ChankArts Audio Visualizer.
 
+## [0.5.3] - 2026-12-04
+
+### Fixed - album artwork quality in exported video
+- The preview media sync loaded the artwork slot from the audio's embedded
+  cover (`audio.coverPath`) instead of the artwork the user imported
+  (`composition.artwork.imagePath`), so exports rendered the embedded cover
+  (often a small JPEG) or the neutral placeholder instead of the imported
+  high-resolution file - acceptable at preview size, visibly soft at 1080p.
+  The sync now resolves from the current composition state with the embedded
+  cover kept as a fallback (`src/media/resolve.ts`).
+- Artwork, logo and background draws now request high-quality image
+  resampling (`imageSmoothingQuality = "high"`).
+
+### Fixed - Branding logo not appearing
+- The media sync read the V1 legacy field `settings.overlay.logoPath`,
+  which the Branding panel never writes (it writes
+  `composition.logo.imagePath`), so imported logos never reached the
+  renderer in preview, export or Live Performance. The logo now resolves
+  from the composition state with the legacy field as a fallback.
+- The export now waits for in-flight image decodes and fails with a
+  customer-facing message if a configured artwork/logo/background image
+  cannot be loaded, instead of silently exporting without it.
+- The Live projector output window now loads the images from the
+  composition broadcast (it has its own module context) and receives a
+  rebroadcast when it opens.
+
+### Added
+- SVG images selectable in the image picker; data-URL fallback loader now
+  uses correct MIME types (notably `image/svg+xml`).
+- Export self-test now drives the REAL customer path (project-store
+  imports instead of poking media slots), generates a deterministic
+  2048px reference artwork and a transparent PNG logo, and records which
+  images actually reached the renderer.
+- 31 new tests (145 total): media path resolution, export media
+  validation, branding logo rendering, artwork export-resolution
+  rendering, artwork/logo persistence through save/reopen.
+
 ## [0.5.2] - 2026-12-01
 
 ### Changed - commercial UI polish

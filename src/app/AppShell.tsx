@@ -19,6 +19,7 @@ import { PresetsScreen } from "../screens/PresetsScreen";
 import { ProjectsScreen } from "../screens/ProjectsScreen";
 import { SettingsScreen } from "../screens/SettingsScreen";
 import { setMediaImage } from "../media/images";
+import { resolveMediaPaths } from "../media/resolve";
 import { selfTestRequested, runExportSelfTest } from "../export/selftest";
 import { applyEntitlements, hasEntitlement, subscribeEntitlements } from "../licensing/entitlements";
 import { PremiumCelebration, PremiumDialog } from "../licensing/PremiumDialog";
@@ -29,7 +30,7 @@ import { GuidedTour } from "../onboarding/GuidedTour";
 import { loadOnboarding, saveOnboarding, replayOnboarding, firstRunPending, type OnboardingState } from "../onboarding/state";
 import { createSampleProject } from "../onboarding/sample";
 import { ensureWorkspaceFolders, workspacePaths } from "../platform/storage";
-import { appendLog } from "../projects/api";
+import { appendLog, fileNameOf } from "../projects/api";
 import { invoke } from "@tauri-apps/api/core";
 
 const NAV: { id: AppView; label: string }[] = [
@@ -144,18 +145,38 @@ export function AppShell(): React.ReactElement {
     };
   }, []);
 
-  /* sync background / logo / artwork images */
+  /* sync background / logo / artwork images.
+   * Source of truth is the CURRENT composition state (imported artwork /
+   * Branding logo); legacy fields remain as fallbacks. See media/resolve.ts. */
   useEffect(() => {
-    const unsubscribe = useProjectStore.subscribe((state) => {
-      const bg = state.settings.background;
-      void setMediaImage(
-        "background",
-        bg.type === "image" ? bg.imagePath : null,
-      );
-      void setMediaImage("logo", state.settings.overlay.logoPath);
-      void setMediaImage("artwork", state.audio?.coverPath ?? null);
-    });
-    return unsubscribe;
+    const failedNotified = new Set<string>();
+    const syncSlot = (
+      slot: "background" | "logo" | "artwork",
+      path: string | null,
+      label: string,
+    ) => {
+      void setMediaImage(slot, path).then((result) => {
+        if (!path) return;
+        if (result === "failed" && !failedNotified.has(path)) {
+          failedNotified.add(path);
+          useAppStore.getState().toast(
+            "error",
+            `Could not load the ${label} “${fileNameOf(path)}”. ` +
+              "Check that the file still exists, then re-select it.",
+          );
+        } else if (result === "loaded") {
+          failedNotified.delete(path);
+        }
+      });
+    };
+    const syncFromState = (state: ReturnType<typeof useProjectStore.getState>) => {
+      const paths = resolveMediaPaths(state);
+      syncSlot("background", paths.background, "background image");
+      syncSlot("logo", paths.logo, "logo");
+      syncSlot("artwork", paths.artwork, "artwork image");
+    };
+    syncFromState(useProjectStore.getState());
+    return useProjectStore.subscribe(syncFromState);
   }, []);
 
   /* autosave loop */

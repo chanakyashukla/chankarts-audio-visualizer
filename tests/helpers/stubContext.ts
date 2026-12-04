@@ -3,6 +3,8 @@
 export interface StubContext extends CanvasRenderingContext2D {
   calls: string[];
   counts: Record<string, number>;
+  /** Argument lists of every drawImage call (for image-placement asserts). */
+  imageCalls: unknown[][];
 }
 
 const METHODS = [
@@ -39,11 +41,13 @@ const METHODS = [
 export function createStubContext(width = 640, height = 360): StubContext {
   const calls: string[] = [];
   const counts: Record<string, number> = {};
+  const imageCalls: unknown[][] = [];
   const record =
     (name: string) =>
-    (..._args: unknown[]): unknown => {
+    (...args: unknown[]): unknown => {
       calls.push(name);
       counts[name] = (counts[name] ?? 0) + 1;
+      if (name === "drawImage") imageCalls.push(args);
       return undefined;
     };
 
@@ -51,6 +55,7 @@ export function createStubContext(width = 640, height = 360): StubContext {
     canvas: { width, height },
     calls,
     counts,
+    imageCalls,
     measureText: (text: string) => ({ width: String(text).length * 12 }),
     createLinearGradient: () => ({ addColorStop: record("addColorStop") }),
     createRadialGradient: () => ({ addColorStop: record("addColorStop") }),

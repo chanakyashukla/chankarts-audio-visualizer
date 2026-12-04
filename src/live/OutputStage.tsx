@@ -17,7 +17,7 @@ import { DEFAULT_ARTWORK, DEFAULT_LOGO } from "../artwork/defaults";
 import { DEFAULT_TEXT_COMPOSITION } from "../typography/defaults";
 import { drawLyrics } from "../lyrics/render";
 import { liveEngine } from "./engine";
-import { getMedia } from "../media/images";
+import { getMedia, setMediaImage } from "../media/images";
 import { exitOutputFullscreen } from "./output";
 
 interface CompositionSnapshot {
@@ -26,6 +26,8 @@ interface CompositionSnapshot {
   artwork: ArtworkSettings;
   logo: LogoSettings;
   text: TextComposition;
+  /** Embedded cover fallback for the artwork slot (output window has no store). */
+  audioCoverPath?: string | null;
 }
 
 const snapshot: { current: CompositionSnapshot } = {
@@ -54,6 +56,7 @@ export function LiveOutputStage(): React.ReactElement {
       artwork?: ArtworkSettings;
       logo?: LogoSettings;
       text?: TextComposition;
+      audioCoverPath?: string | null;
       reducedFlash?: boolean;
     }>("live-control", (event) => {
       const p = event.payload;
@@ -69,7 +72,14 @@ export function LiveOutputStage(): React.ReactElement {
           artwork: p.artwork ?? snapshot.current.artwork,
           logo: p.logo ?? snapshot.current.logo,
           text: p.text ?? snapshot.current.text,
+          audioCoverPath: p.audioCoverPath ?? snapshot.current.audioCoverPath ?? null,
         };
+        // This window has its own module context - load the images it was
+        // just told about (the editor's media slots do not exist here).
+        const bg = p.settings?.background;
+        void setMediaImage("background", bg && bg.type === "image" ? bg.imagePath : null);
+        void setMediaImage("logo", p.logo?.imagePath ?? null);
+        void setMediaImage("artwork", p.artwork?.imagePath ?? p.audioCoverPath ?? null);
       }
       if (p.type === "stopped") control.blackout = true;
       if (p.type === "started") control.blackout = false;

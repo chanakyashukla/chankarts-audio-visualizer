@@ -1,36 +1,90 @@
 // Export self-test: runs the complete render+encode pipeline against a
 // generated test tone and records the result, for automated QA.
 // Triggered by launching the app with CAV_SELFTEST_EXPORT=1.
+//
+// The harness drives the REAL customer path: it imports artwork/logo through
+// the project store (the same actions the panels use), so the preview media
+// sync and the export both receive the images exactly as a user would. It
+// does NOT poke the media slots directly - that used to mask sync defects.
 
 import { invoke } from "@tauri-apps/api/core";
 import type { AppPaths } from "../types";
 import { runExport, type ExportResult } from "./engine";
 import { visualizerById } from "../visualizers/registry";
-import { mergeSettings } from "../visualizers/engine/settings";
-import { DEFAULT_ARTWORK, DEFAULT_LOGO, DEFAULT_EXPORT } from "../artwork/defaults";
-import { DEFAULT_TEXT_COMPOSITION } from "../typography/defaults";
+import { DEFAULT_EXPORT } from "../artwork/defaults";
 import { drawLyrics } from "../lyrics/render";
 import { writeTextFile, joinPath, appendLog, writeFileB64 } from "../projects/api";
-import { getMedia, setMediaImage } from "../media/images";
+import { getMedia } from "../media/images";
+import { useProjectStore } from "../state/project";
 
-/** Create a real PNG (artwork/logo/background) so the self-test exercises the
- *  exact image-drawing path users hit - canvas taint breaks toBlob. */
-async function makeTestImage(path: string): Promise<void> {
+/** High-resolution artwork with fine detail (checkerboard, rings, small text)
+ *  so blur, upscaling or a low-resolution source is obvious in the export. */
+async function makeArtworkImage(path: string): Promise<void> {
+  const S = 2048;
   const c = document.createElement("canvas");
-  c.width = 320;
-  c.height = 320;
+  c.width = S;
+  c.height = S;
   const ctx = c.getContext("2d");
   if (ctx) {
-    const g = ctx.createLinearGradient(0, 0, 320, 320);
+    const g = ctx.createLinearGradient(0, 0, S, S);
     g.addColorStop(0, "#7a5cff");
+    g.addColorStop(0.5, "#ff2d95");
     g.addColorStop(1, "#00e5ff");
     ctx.fillStyle = g;
-    ctx.fillRect(0, 0, 320, 320);
+    ctx.fillRect(0, 0, S, S);
+    // 2px-scale checkerboard: any resampling loss shows up immediately.
+    ctx.fillStyle = "rgba(255,255,255,0.35)";
+    for (let y = 0; y < S; y += 16) {
+      for (let x = 0; x < S; x += 16) {
+        if (((x + y) / 16) % 2 === 0) ctx.fillRect(x, y, 8, 8);
+      }
+    }
+    ctx.strokeStyle = "rgba(255,255,255,0.9)";
+    for (let r = 200; r <= 960; r += 48) {
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(S / 2, S / 2, r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
     ctx.fillStyle = "#ffffff";
-    ctx.font = "bold 120px system-ui";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText("♪", 160, 160);
+    ctx.font = "bold 420px system-ui";
+    ctx.fillText("CA", S / 2, S / 2 - 140);
+    ctx.font = "bold 96px system-ui";
+    ctx.fillText("CHANKARTS AUDIO VISUALIZER", S / 2, S / 2 + 260);
+    ctx.font = "bold 48px system-ui";
+    ctx.fillText("2048px REFERENCE ARTWORK", S / 2, S / 2 + 380);
+    ctx.font = "36px system-ui";
+    ctx.fillText("detail detail detail detail detail", S / 2, S / 2 + 470);
+  }
+  const dataUrl = c.toDataURL("image/png");
+  await writeFileB64(path, dataUrl.split(",")[1]);
+}
+
+/** Transparent PNG logo - alpha must survive the whole pipeline. */
+async function makeLogoImage(path: string): Promise<void> {
+  const W = 1024;
+  const H = 512;
+  const c = document.createElement("canvas");
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext("2d");
+  if (ctx) {
+    // No background fill: the canvas stays fully transparent.
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 28;
+    ctx.beginPath();
+    ctx.arc(W / 2, H / 2, 190, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = "#00e5ff";
+    ctx.font = "bold 200px system-ui";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("CA", W / 2, H / 2 + 8);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 44px system-ui";
+    ctx.fillText("BRAND", W / 2, H - 46);
   }
   const dataUrl = c.toDataURL("image/png");
   await writeFileB64(path, dataUrl.split(",")[1]);
@@ -42,6 +96,10 @@ export interface SelfTestResult {
   error?: string;
   result?: ExportResult;
   encoder?: string;
+  /** Real-path evidence: which images the sync actually loaded for export. */
+  artworkPath?: string | null;
+  logoPath?: string | null;
+  media?: { artwork: boolean; logo: boolean; background: boolean };
 }
 
 export function selfTestRequested(): Promise<boolean> {
@@ -60,23 +118,37 @@ export async function runExportSelfTest(paths: AppPaths): Promise<SelfTestResult
     log("generating test tone");
     await invoke("generate_test_tone", { path: tonePath, seconds: 6, freq: 220 });
     log("generating test images");
-    const artPath = joinPath(paths.exportCache, "selftest-art.png");
-    await makeTestImage(artPath);
-    await setMediaImage("artwork", artPath);
-    await setMediaImage("logo", artPath);
-    await setMediaImage("background", artPath);
+    const artPath = joinPath(paths.exportCache, "selftest-art-2048.png");
+    const logoPath = joinPath(paths.exportCache, "selftest-logo-transparent.png");
+    await makeArtworkImage(artPath);
+    await makeLogoImage(logoPath);
+
+    // Import through the REAL project store - the same actions the Artwork
+    // and Branding panels perform. The preview media sync (AppShell) is the
+    // only thing that turns these paths into renderable images.
+    const store = useProjectStore.getState();
+    await store.setArtworkImage(artPath);
+    store.setLogoImage(logoPath);
+    store.patchBackground({ type: "image", imagePath: artPath, imageSource: null });
+    // Static transform: no beat pulse or parallax drift, so exported frames
+    // are geometrically deterministic and can be compared against the source.
+    store.patchArtwork({ audioReactive: false, parallax: 0 });
+    store.patchTextElement("title", { enabled: true, text: "Self Test" });
+    store.patchTextElement("artist", { enabled: true, text: "ChankArts" });
+
     log("querying encoder");
     const encoder = await invoke<string>("export_encoder_info");
     log(`encoder: ${encoder}`);
     log("starting export");
 
-    const vis = visualizerById("classic-spectrum-bars");
+    const state = useProjectStore.getState();
+    const vis = visualizerById(state.visualizerId) ?? visualizerById("classic-spectrum-bars");
     const result = await runExport(
       {
-        width: 640,
-        height: 360,
-        fps: 25,
-        quality: "smaller",
+        width: DEFAULT_EXPORT.width,
+        height: DEFAULT_EXPORT.height,
+        fps: DEFAULT_EXPORT.fps,
+        quality: DEFAULT_EXPORT.quality,
         includeAudio: true,
         outputPath: videoPath,
         audioPath: tonePath,
@@ -86,13 +158,10 @@ export async function runExportSelfTest(paths: AppPaths): Promise<SelfTestResult
       {
         visualizer: vis,
         visState: vis?.createState ? vis.createState() : {},
-        settings: mergeSettings({ ...vis?.defaultSettings, background: { ...mergeSettings(vis?.defaultSettings).background, type: "image", imagePath: artPath } }),
-        artwork: { ...DEFAULT_ARTWORK, enabled: true, style: "blurred-center", imagePath: artPath },
-        logo: { ...DEFAULT_LOGO, enabled: true, imagePath: artPath },
-        text: {
-          title: { ...DEFAULT_TEXT_COMPOSITION.title, enabled: true, text: "Self Test" },
-          artist: { ...DEFAULT_TEXT_COMPOSITION.artist, enabled: true, text: "ChankArts" },
-        },
+        settings: state.settings,
+        artwork: state.composition.artwork,
+        logo: state.composition.logo,
+        text: state.composition.text,
         lyrics: null,
         lyricRenderer: drawLyrics,
         media: getMedia(),
@@ -106,11 +175,19 @@ export async function runExportSelfTest(paths: AppPaths): Promise<SelfTestResult
     void DEFAULT_EXPORT;
     log(`done: ${result.framesWritten} frames, ${result.durationSeconds.toFixed(2)}s`);
 
+    const media = getMedia();
     const payload: SelfTestResult = {
       status: "ok",
       at: new Date().toISOString(),
       result,
       encoder,
+      artworkPath: state.composition.artwork.imagePath,
+      logoPath: state.composition.logo.imagePath,
+      media: {
+        artwork: media.artwork !== null,
+        logo: media.logo !== null,
+        background: media.background !== null,
+      },
     };
     await writeTextFile(joinPath(paths.data, "selftest-result.json"), JSON.stringify(payload, null, 2));
     return payload;

@@ -133,12 +133,17 @@ function drawImageCover(
     const off = getScratch(Math.max(2, Math.round((small * width) / height)), small);
     const octx = off.getContext("2d");
     if (octx) {
+      octx.imageSmoothingEnabled = true;
+      octx.imageSmoothingQuality = "high";
       octx.drawImage(img, 0, 0, off.width, off.height);
       ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
       ctx.drawImage(off, 0, 0, off.width, off.height, x - blur, y - blur, w + blur * 2, h + blur * 2);
       return;
     }
   }
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
   ctx.drawImage(img, x, y, w, h);
 }
 
@@ -202,6 +207,8 @@ export function drawOverlay(
         ctx.save();
         roundedRectPath(ctx, ax, ay, s, s, s * 0.08);
         ctx.clip();
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
         ctx.drawImage(media.artwork!, ax, ay, s, s);
         ctx.restore();
         ctx.strokeStyle = "rgba(255,255,255,0.25)";

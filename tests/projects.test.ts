@@ -52,7 +52,20 @@ function sampleBundle() {
     composition: {
       ...DEFAULT_COMPOSITION,
       aspect: "square" as const,
-      artwork: { ...DEFAULT_COMPOSITION.artwork, enabled: true, style: "circular-vinyl" as const },
+      artwork: {
+        ...DEFAULT_COMPOSITION.artwork,
+        enabled: true,
+        style: "circular-vinyl" as const,
+        imagePath: "/art/HighRes cover.png",
+      },
+      logo: {
+        ...DEFAULT_COMPOSITION.logo,
+        enabled: true,
+        imagePath: "/brand/my-logo.png",
+        corner: "top-right" as const,
+        size: 96,
+        opacity: 0.6,
+      },
       text: {
         title: { ...DEFAULT_COMPOSITION.text.title, enabled: true, text: "Test Song" },
         artist: { ...DEFAULT_COMPOSITION.text.artist, enabled: true, text: "Tester" },
@@ -103,6 +116,13 @@ describe("project round trip", () => {
     expect(restored?.audio?.metadata.durationSeconds).toBeCloseTo(123.5);
     expect(restored?.composition.aspect).toBe("square");
     expect(restored?.composition.artwork.style).toBe("circular-vinyl");
+    // Artwork + Branding image paths must survive save/reopen.
+    expect(restored?.composition.artwork.imagePath).toBe("/art/HighRes cover.png");
+    expect(restored?.composition.logo.imagePath).toBe("/brand/my-logo.png");
+    expect(restored?.composition.logo.enabled).toBe(true);
+    expect(restored?.composition.logo.corner).toBe("top-right");
+    expect(restored?.composition.logo.size).toBe(96);
+    expect(restored?.composition.logo.opacity).toBeCloseTo(0.6);
     expect(restored?.composition.text.title.text).toBe("Test Song");
     expect(restored?.composition.text.artist.text).toBe("Tester");
     expect(restored?.composition.text.title.enabled).toBe(true);

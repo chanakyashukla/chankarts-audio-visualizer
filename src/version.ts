@@ -2,7 +2,7 @@
 // The value is verified against package.json by tests/version.test.ts and
 // the runtime version comes from the built manifests via Tauri.
 
-export const APP_VERSION = "0.5.2";
+export const APP_VERSION = "0.5.3";
 
 /** Real build version from the Tauri manifest, with a safe fallback. */
 export async function displayVersion(): Promise<string> {

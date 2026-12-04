@@ -103,7 +103,7 @@ export async function pickAudioFiles(): Promise<string[]> {
 export async function pickImageFile(): Promise<string | null> {
   const result = await openDialog({
     multiple: false,
-    filters: [{ name: "Images", extensions: ["png", "jpg", "jpeg", "gif", "webp", "bmp"] }],
+    filters: [{ name: "Images", extensions: ["png", "jpg", "jpeg", "gif", "webp", "bmp", "svg"] }],
     title: "Choose image",
   });
   if (!result) return null;

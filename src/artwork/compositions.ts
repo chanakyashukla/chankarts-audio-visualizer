@@ -89,6 +89,8 @@ export function drawCoverFull(
   const w = env.width * overdraw;
   const h = env.height * overdraw;
   const src = sourceRect(img, w, h, art);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
   if (blur > 0.5) {
     const sw = Math.max(8, Math.round(96 / (1 + blur / 6)));
     const sh = Math.max(8, Math.round((sw * h) / w));
@@ -129,6 +131,8 @@ export function drawArtworkCard(
   ctx.save();
   ctx.globalAlpha = art.opacity;
   ctx.globalCompositeOperation = blendComposite(art.blend);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
 
   if (effects && (art.shadow > 0.001 || art.glow > 0.001)) {
     ctx.shadowOffsetX = 0;
@@ -285,6 +289,8 @@ const circularVinyl: ArtworkComposition = {
       ctx.globalAlpha = art.opacity;
       ctx.rotate(spin * 0.25);
       const src = sourceRect(image, R * 2, R * 2, art);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
       ctx.drawImage(image, src.sx, src.sy, src.sw, src.sh, cx - R, cy - R, R * 2, R * 2);
       ctx.restore();
     } else {
@@ -535,6 +541,8 @@ const artLandscape: ArtworkComposition = {
       ctx.globalAlpha = 0.16 * art.opacity;
       ctx.scale(1, -0.42);
       const src = sourceRect(image, rect.w, rect.h, art);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
       ctx.drawImage(image, src.sx, src.sy, src.sw, src.sh, rect.x - rect.w / 2, -(rect.y + rect.h * 0.95), rect.w, rect.h);
       ctx.restore();
     } else {
@@ -564,6 +572,8 @@ const splitComposition: ArtworkComposition = {
       ctx.clip();
       ctx.globalAlpha = art.opacity;
       const src = sourceRect(image, bandW, bandH, art);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
       ctx.drawImage(image, src.sx, src.sy, src.sw, src.sh, x, y, bandW, bandH);
       ctx.restore();
       // soft fade edge
@@ -752,6 +762,8 @@ export function drawLogoLayer(
 
   ctx.save();
   ctx.globalAlpha = logo.opacity;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
   if (logo.shadow > 0.001 || logo.glow > 0.001) {
     ctx.shadowOffsetX = 0;
     ctx.shadowOffsetY = logo.shadow * 6;

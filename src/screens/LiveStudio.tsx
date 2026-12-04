@@ -233,6 +233,7 @@ export function LiveStudio(): React.ReactElement {
           artwork: p.composition.artwork,
           logo: p.composition.logo,
           text: p.composition.text,
+          audioCoverPath: p.audio?.coverPath ?? null,
         });
       }
     });
@@ -273,6 +274,7 @@ export function LiveStudio(): React.ReactElement {
         artwork: project.composition.artwork,
         logo: project.composition.logo,
         text: project.composition.text,
+        audioCoverPath: project.audio?.coverPath ?? null,
       });
       toast("success", `Live input started (${device})`);
     } else {
@@ -287,6 +289,16 @@ export function LiveStudio(): React.ReactElement {
     } else {
       await openLiveOutput(live.outputMonitorIndex);
       live.setOpenOutput(true);
+      // The output window is a fresh context - hand it the current
+      // composition (and its images) as soon as it opens.
+      broadcastComposition({
+        visualizerId: project.visualizerId,
+        settings: project.settings,
+        artwork: project.composition.artwork,
+        logo: project.composition.logo,
+        text: project.composition.text,
+        audioCoverPath: project.audio?.coverPath ?? null,
+      });
     }
   };
 

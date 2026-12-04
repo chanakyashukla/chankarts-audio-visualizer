@@ -8,8 +8,10 @@ import { isPremiumVisualizer } from "../visualizers/registry";
 import { hasEntitlement } from "../licensing/entitlements";
 import { precomputeAnalysis } from "./analysis";
 import { parseWav, type PcmData } from "./wav";
+import { missingExportMedia, missingMediaMessage } from "./media-check";
 import { b64ToArrayBuffer } from "../utils/bytes";
 import { readFileB64, toAssetUrl } from "../projects/api";
+import { isMediaLoaded, whenMediaReady } from "../media/images";
 
 /** Load file bytes via the asset protocol (fast), falling back to b64 IPC. */
 async function loadFileBytes(path: string): Promise<ArrayBuffer> {
@@ -141,6 +143,14 @@ export async function runExport(
       `“${content.visualizer.name}” is part of the Premium collection. ` +
         "Premium export requires a ChankArts licence - you can preview it freely in the studio.",
     );
+  }
+
+  // Images the composition needs must be decoded before frame 1 - a logo or
+  // artwork imported moments ago may still be loading.
+  await whenMediaReady();
+  const missing = missingExportMedia(content, (slot, path) => isMediaLoaded(slot, path));
+  if (missing.length > 0) {
+    throw new Error(missingMediaMessage(missing));
   }
 
   onProgress({ phase: "preparing", framesDone: 0, framesTotal: 0, percent: 0, message: "Analyzing audio…" });
