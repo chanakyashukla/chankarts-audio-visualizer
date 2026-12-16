@@ -1,5 +1,15 @@
 node_modules/
 dist/
 src-tauri/target/
-src-tauri/binaries/ffmpeg-*
+src-tauri/binaries/
 *.log
+
+# Build artifacts and third-party binaries - never committed.
+# The bundled FFmpeg/ffprobe sidecars and the compiled .app are downloaded
+# or produced by the build; they are third-party/GPL binaries and are far
+# above GitHub's 100 MB per-file limit.
+ChankArts Audio Visualizer.app/
+tools/__pycache__/
+*.pyc
+._*
+.DS_Store
